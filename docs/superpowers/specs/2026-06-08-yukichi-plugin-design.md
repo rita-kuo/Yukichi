@@ -205,7 +205,9 @@ The subagent skips checklist items that don't apply (e.g., a non-data view skips
 
 ## Acceptance Handoff (PM Phase 3 output)
 
-PM emits this verbatim format when handing back to the user. The user reads this and knows exactly what to validate.
+PM emits this format when handing back to the user. The user reads this and knows exactly what to validate.
+
+The English template below is the **internal canonical form**. Before emitting to the user, PM translates the human-readable text (headings, prose, flow descriptions) to Traditional Chinese, matching the user's language preference. Code, paths, commands, and identifiers remain in English.
 
 ```markdown
 # Acceptance — <task title>
