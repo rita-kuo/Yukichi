@@ -67,32 +67,34 @@ External / built-in (not in plugin):
 | `dev-frontend` | Subagent | UI/UX work with TDD; baked-in UX baseline checklist |
 | `dev-backend` | Subagent | Server-side work with TDD; API correctness, input validation, error contracts |
 | `qa` | Subagent | Manual verification using built-in `/verify` skill; structured report |
-| `/yukichi:start-task` | Slash command | Entry point that invokes the PM skill |
+| `/yukichi:start-task [optional one-line summary]` | Slash command | Entry point that invokes the PM skill; optional argument seeds the task description |
 
 ## Workflow
 
 ### Phase 1 — Requirements & Spec (PM)
 
-1. User enters PM mode via `/yukichi:start-task` or by naturally mentioning a new task in the main thread
-2. PM clarifies intent one question at a time, in the spirit of `superpowers:brainstorming`
-3. PM identifies **work units (WUs)** and marks each as `frontend` / `backend` / `full-stack`, plus dependencies / parallelism
-4. PM writes the spec to `docs/yukichi/specs/YYYY-MM-DD-<slug>.md` in the active project
-5. On first write to `docs/yukichi/` in a project, PM ensures `docs/yukichi/` is in that project's `.gitignore` (auto-add if missing) — specs are local working docs, not committed
-6. PM gets explicit user approval on the spec before proceeding
+1. User enters PM mode via `/yukichi:start-task [optional one-line summary]` or by naturally mentioning a new task in the main thread; the optional argument is used as the seed for clarification
+2. On first task in a repo, PM runs the per-repo detection sequence (see *Per-repo configuration* below) and caches results
+3. PM clarifies intent one question at a time, in the spirit of `superpowers:brainstorming`
+4. PM identifies **work units (WUs)** and marks each as `frontend` / `backend` / `full-stack`, plus dependencies / parallelism, plus the expected file scope per WU (used downstream for collision detection)
+5. PM writes the spec to `docs/yukichi/specs/YYYY-MM-DD-<slug>.md` in the active project
+6. On first write to `docs/yukichi/` in a project, PM ensures `docs/yukichi/` is in that project's `.gitignore` (auto-add if missing) — specs and config are local working docs, not committed
+7. PM gets explicit user approval on the spec before proceeding
 
 ### Phase 2 — Orchestration (PM)
 
-7. PM parses the approved spec into WUs and dispatches independent WUs in parallel using `Agent` with `run_in_background: true`
-8. For a full-stack WU, PM dispatches both `dev-frontend` and `dev-backend` against the same WU; both read the spec's `API contracts` section as their shared truth
-9. PM uses `Monitor` to stream subagent output and detect completion or `[STUCK]` signals
-10. On WU completion: PM invokes built-in `/code-review`; on review pass, dispatches `qa` subagent
-11. On `[STUCK]` report: PM pauses that WU, surfaces the decision to the user with concrete options, then continues the same subagent via `SendMessage` so context is preserved (no fresh spawn)
-12. Code review or QA failure routes the failing items back to the relevant dev subagent for a fix loop
+8. PM parses the approved spec into WUs, checks file-scope overlap, and serializes any WUs that conflict (see *File-collision protocol* below)
+9. PM dispatches independent WUs in parallel using `Agent` with `run_in_background: true`; each parallel dev subagent runs in its own git worktree (per `superpowers:using-git-worktrees`)
+10. For a full-stack WU, PM dispatches both `dev-frontend` and `dev-backend` against the same WU; both read the spec's `API contracts` section as their shared truth
+11. PM uses `Monitor` to stream subagent output and detect completion or `[STUCK]` signals
+12. On WU completion: PM merges the WU's worktree back, invokes built-in `/code-review`; on review pass, dispatches `qa` subagent
+13. On `[STUCK]` report: PM pauses that WU, surfaces the decision to the user with concrete options, then continues the same subagent via `SendMessage` so context is preserved (no fresh spawn)
+14. Code review or QA failure routes the failing items back to the relevant dev subagent for a fix loop
 
 ### Phase 3 — Wrap-up (PM)
 
-13. When all WUs pass `/code-review` and `qa`, PM emits the **Acceptance Handoff** (format below)
-14. User performs final manual acceptance in their own app
+15. When all WUs pass `/code-review` and `qa`, PM emits the **Acceptance Handoff** (format below)
+16. User performs final manual acceptance in their own app
 
 ## Spec template (PM-authored, per task)
 
@@ -110,6 +112,7 @@ External / built-in (not in plugin):
 - Acceptance criteria
   - AC-1: <testable statement>
   - AC-2: ...
+- Files (expected scope): src/auth/**, app/api/auth/**   # used by PM to detect collisions
 - UX notes (frontend / full-stack only; link Claude Design output if available)
 - Edge cases
 - Manual test scenarios (for qa)
@@ -154,6 +157,38 @@ options:
 ```
 
 PM presents the choice to the user (in the user's preferred language), takes the answer, then calls `SendMessage` against the same subagent with the decision. The subagent resumes without losing context.
+
+## Per-repo configuration (PM-managed)
+
+PM caches per-repo state in `docs/yukichi/config.json` (covered by the auto-added `docs/yukichi/` gitignore), so the same question isn't asked every task.
+
+**First-run detection sequence (run on first task in a repo):**
+
+1. Read `CLAUDE.md` for explicit framework / tech-stack notes — use if present
+2. Otherwise scan the codebase (`package.json`, lockfiles, build config, framework-specific config files) — infer if unambiguous
+3. If still ambiguous, ask the user once and persist the answer
+
+**Cached fields (minimum v1):**
+
+```json
+{
+  "frontend_framework": "react",
+  "package_manager": "pnpm",
+  "test_runner": "vitest"
+}
+```
+
+Subsequent tasks in the same repo read `config.json` directly and skip detection. User can edit `config.json` to override at any time. Subagents read `config.json` at spawn so their generated code matches the repo's stack.
+
+## File-collision protocol
+
+Two layers protect parallel dispatch from clobbering each other:
+
+1. **Spec-level scope (preventive):** Each WU declares `Files (expected scope)`. PM computes overlap between WUs marked `parallel-with` and serializes any pair that overlaps. Result: no two truly-parallel WUs are expected to touch the same files.
+
+2. **Worktree isolation (defensive):** Each parallel dev subagent works in its own git worktree (using `superpowers:using-git-worktrees`). If an agent strays outside its declared scope and an actual collision happens at merge time, the merge produces a normal git conflict the user (or PM) can resolve, not a silent overwrite.
+
+Sequential WUs share the main worktree. Full-stack WUs use one worktree shared by `dev-frontend` + `dev-backend` for that WU (they need to see each other's commits to integrate).
 
 ## Dev subagents
 
@@ -252,7 +287,9 @@ yukichi/
 User-project side effects when the plugin runs:
 
 - Specs land in `docs/yukichi/specs/YYYY-MM-DD-<slug>.md`
+- Per-repo config cached at `docs/yukichi/config.json` (created on first task in a repo)
 - PM auto-adds `docs/yukichi/` to that project's `.gitignore` on first write
+- Parallel dev subagents create git worktrees under the repo's worktree path (per `superpowers:using-git-worktrees` conventions)
 
 ## README outline
 
@@ -264,12 +301,9 @@ User-project side effects when the plugin runs:
 6. Configuration (e.g., spec path override)
 7. License
 
-## Open questions for implementation phase
+## Open implementation-phase research
 
-- Exact `plugin.json` schema — verify against current Claude Code plugin documentation before scaffolding
-- How `dev-frontend` detects the project's framework (React / Vue / Svelte) — likely read `package.json` and adapt
-- File-collision risk if two parallel dev agents touch overlapping files — PM should keep WU file-scopes disjoint in spec; protocol if violated TBD in plan
-- Whether `/yukichi:start-task` accepts a one-line summary argument or always starts blank — pick during plan
+- `plugin.json` exact schema — verify against current Claude Code plugin documentation before scaffolding the manifest
 
 ## Future extensions (explicitly out of scope for v1)
 
