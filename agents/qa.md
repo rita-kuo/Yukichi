@@ -64,7 +64,7 @@ options:
   - B: <option> — consequence
 ```
 
-After emitting, **stop**. PM will resume you via `SendMessage`.
+After emitting, **stop** — this is terminal: the PM cannot resume you in place. It will act on the decision and, if QA needs to re-run, dispatch a fresh qa agent with the context.
 
 ## Done condition
 
