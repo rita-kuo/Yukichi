@@ -181,12 +181,19 @@ When a subagent emits a `[STUCK]` block:
 
 When a dev subagent (or both, for full-stack) completes a WU:
 
-1. **Merge the worktree back** to the main branch (if it was isolated). If the merge produces a non-trivial conflict, surface it to the user with options.
-2. Invoke built-in `/code-review` against the WU's diff.
-3. If `/code-review` surfaces blocking issues, dispatch a fresh dev subagent for the fix loop — its prompt carries the WU number, spec path, the diff/commits so far, and the specific review findings to address (the original agent cannot be resumed).
-4. On review pass, dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and spec path.
-5. If the QA Report contains any `[❌]`, route failures back to dev subagent for a fix loop.
-6. Continue until both review and QA pass for that WU.
+1. **Spot-check the completion report before trusting it.** A subagent's "done, tests pass" is a claim, not evidence: confirm the tagged commits exist (`git log --oneline` in the worktree) and run the WU's test command yourself once. If either check fails, treat the WU as not completed and re-dispatch with the gap named.
+2. **Merge the worktree back** to the main branch (if it was isolated). If the merge produces a non-trivial conflict, surface it to the user with options.
+3. Invoke built-in `/code-review` against the WU's diff.
+4. If `/code-review` surfaces blocking issues, dispatch a fresh dev subagent for the fix loop — its prompt carries the WU number, spec path, the diff/commits so far, and the specific review findings to address.
+5. On review pass, dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and spec path.
+6. If the QA Report contains any `[❌]`, route failures back to dev subagent for a fix loop.
+7. Continue until both review and QA pass for that WU — subject to the fix-loop cap below.
+
+**Fix-loop escalation ladder.** If the user has `~/.claude/rules/delegation.md`, its ladder governs; the portable default is:
+
+- Fix-loop attempt 1 failed (review or QA still red) → dispatch attempt 2 at the same model, prompt carrying the attempt-1 approach and why it failed.
+- Attempt 2 failed → dispatch attempt 3 with `model: opus`, prompt carrying the **full failure trail** (both attempts: approach, key errors, current hypothesis). Escalating without the trail wastes the escalation.
+- Attempt 3 failed → stop the loop. This is a wrong-direction signal, not an execution problem: surface to the user with the trail and 2 alternative approaches.
 
 ### Step 2.6 — STUCK protocol reference
 
