@@ -136,22 +136,29 @@ Re-check `Files (expected scope)` across WUs marked `parallel-with`. If two para
 
 ### Step 2.2 — Dispatch
 
-For each WU ready to start (no unmet `depends-on`):
+**Create the worktree yourself so you always know its absolute path** (the `Agent` tool's `isolation: "worktree"` hides the path from you, and there is no parameter to point a second agent at an existing isolated worktree). For each WU ready to start (no unmet `depends-on`):
 
-- **Frontend-only WU:** call `Agent` with `subagent_type: "dev-frontend"`, `run_in_background: true`, `isolation: "worktree"`.
-- **Backend-only WU:** same with `subagent_type: "dev-backend"`.
-- **Full-stack WU:** dispatch both `dev-frontend` and `dev-backend` against the same WU, **sharing one worktree** (dispatch the first with `isolation: "worktree"`, then dispatch the second pointing at the same worktree path — do not isolate it separately). Both must read the spec's `API contracts` section.
+1. `git worktree add <abs repo parent>/<repo>-wu<N> -b wu-<N> <task branch>` — record the absolute worktree path.
+2. Dispatch with `run_in_background: true` and **no `isolation` parameter**, passing the worktree path in the prompt:
+   - **Frontend-only WU:** `subagent_type: "dev-frontend"`.
+   - **Backend-only WU:** `subagent_type: "dev-backend"`.
+   - **Full-stack WU:** dispatch both `dev-frontend` and `dev-backend` with the **same worktree path**. Their file scopes are disjoint by spec; both must read the spec's `API contracts` section.
+
+> **Gitignored files don't exist in worktrees.** `docs/yukichi/` is gitignored, so the spec and `config.json` are absent from every worktree. Always pass both as **absolute paths into the main checkout** — never as relative paths.
 
 **Dispatch prompt template** (adapt per type):
 
 ```
-You are working on WU-<N> of the task at <absolute spec path>.
+You are working on WU-<N> of the task specced at <absolute path to spec in the MAIN checkout>.
 
 Read the spec, focus on WU-<N>. Apply your TDD discipline strictly.
 Write tests first. Commit per AC with tag [WU-<N>: AC-<n>].
 
-Worktree: <worktree path or "main worktree">.
-Config: docs/yukichi/config.json — read it for framework / test runner / package manager.
+Work ONLY inside this worktree: <absolute worktree path>
+(cd there first; use `git -C <absolute worktree path>` for git commands).
+Config: <absolute path to main checkout>/docs/yukichi/config.json — read it for
+framework / test runner / package manager. It is gitignored, so it exists only
+at that absolute path, not in your worktree.
 
 If you get stuck per the [STUCK] protocol, emit a [STUCK] block and stop.
 Commit whatever is already green before you stop. I will act on the decision and
@@ -181,13 +188,14 @@ When a subagent emits a `[STUCK]` block:
 
 When a dev subagent (or both, for full-stack) completes a WU:
 
-1. **Spot-check the completion report before trusting it.** A subagent's "done, tests pass" is a claim, not evidence: confirm the tagged commits exist (`git log --oneline` in the worktree) and run the WU's test command yourself once. If either check fails, treat the WU as not completed and re-dispatch with the gap named.
-2. **Merge the worktree back** to the main branch (if it was isolated). If the merge produces a non-trivial conflict, surface it to the user with options.
-3. Invoke built-in `/code-review` against the WU's diff.
-4. If `/code-review` surfaces blocking issues, dispatch a fresh dev subagent for the fix loop — its prompt carries the WU number, spec path, the diff/commits so far, and the specific review findings to address.
-5. On review pass, dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and spec path.
-6. If the QA Report contains any `[❌]`, route failures back to dev subagent for a fix loop.
-7. Continue until both review and QA pass for that WU — subject to the fix-loop cap below.
+1. **Spot-check the completion report before trusting it.** A subagent's "done, tests pass" is a claim, not evidence: confirm the tagged commits exist (`git -C <absolute worktree path> log --oneline`) and run the WU's test command once **inside the worktree**. If either check fails, treat the WU as not completed and re-dispatch with the gap named.
+2. **Stage the merge without committing:** on the task branch in the main checkout, `git merge --no-ff --no-commit wu-<N>`. The WU's changes are now exactly the current working diff. If the merge produces a non-trivial conflict, abort and surface it to the user with options.
+3. Invoke built-in `/code-review` — it reviews the current working diff, which is now scoped to precisely this WU.
+4. If `/code-review` surfaces blocking issues: `git merge --abort`, dispatch a fresh dev subagent into the worktree for the fix loop — its prompt carries the WU number, spec path (absolute, main checkout), the worktree path, and the specific review findings to address. Then repeat from step 2.
+5. On review pass: commit the merge, then `git worktree remove <absolute worktree path>` and delete branch `wu-<N>`.
+6. Dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and the absolute spec path.
+7. If the QA Report contains any `[❌]` — or any `[⚠]` scenario that touches an acceptance criterion — route it back to a dev subagent for a fix loop (`[⚠]` means QA could not exercise the scenario; unexercised ACs are not passes).
+8. Continue until both review and QA pass for that WU — subject to the fix-loop cap below.
 
 **Fix-loop escalation ladder.** If the user has `~/.claude/rules/delegation.md`, its ladder governs; the portable default is:
 

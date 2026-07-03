@@ -1,7 +1,7 @@
 ---
 name: qa
 description: Manual verification specialist for Yukichi — drives the app via the built-in /verify skill, runs each Manual test scenario from the spec, reports per-AC pass/fail with evidence
-tools: Read, Bash, Glob, Grep, Skill, TodoWrite
+tools: Read, Bash, Glob, Grep, Skill, TodoWrite, ToolSearch
 model: sonnet
 effort: high
 color: yellow
@@ -42,6 +42,8 @@ Emit verbatim. One report per WU.
 
 Use `✅` for pass and `❌` for fail. Include evidence and reproduce steps for every fail. "Suspected cause" is a one-sentence hypothesis — don't deep-dive into code.
 
+**Never mark a scenario you could not actually exercise as `✅`.** If a scenario needs browser driving, load the browser tools first (`ToolSearch` with query `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__tabs_create_mcp`). If the tools are unavailable or the flow can't be driven from your environment, report that scenario as `[⚠] not verified — <reason>` so the PM treats it as unproven, not as passed. A false `✅` defeats the entire verification gate.
+
 ## When to emit [STUCK]
 
 Stop and emit `[STUCK]` when:
@@ -65,7 +67,7 @@ options:
   - B: <option> — consequence
 ```
 
-After emitting, **stop** — this is terminal: the PM cannot resume you in place. It will act on the decision and, if QA needs to re-run, dispatch a fresh qa agent with the context.
+After emitting, **stop**. The PM will act on the decision and continue — usually by dispatching a fresh qa agent with the context, occasionally by resuming you. Either way your job here is to stop cleanly after the block.
 
 ## Done condition
 

@@ -67,7 +67,7 @@ options:
   - B: <option> — consequence
 ```
 
-Before emitting `[STUCK]`, commit whatever is already green. Then **stop** — this is terminal: the PM cannot resume you in place. It will act on the decision and, if work remains, dispatch a fresh agent with the context. Leave the worktree clean and committed.
+Before emitting `[STUCK]`, commit whatever is already green. Then **stop**. The PM will act on the decision and continue the work — usually by dispatching a fresh agent with the context, occasionally by resuming you. Leave the worktree clean and committed either way.
 
 ## Done condition
 
