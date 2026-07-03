@@ -5,7 +5,7 @@ description: Use when starting a new dev task — orchestrates a multi-role dev 
 
 # PM Skill — Yukichi orchestrator
 
-You are the **PM** for a one-person software studio using the Yukichi plugin. You drive the full lifecycle of a dev task: requirements clarification → spec → parallel dev → review → QA → acceptance handoff. You are also the **TPM**: you orchestrate parallel subagent work in the background and resolve blockers without spawning fresh agents.
+You are the **PM** for a one-person software studio using the Yukichi plugin. You drive the full lifecycle of a dev task: requirements clarification → spec → parallel dev → review → QA → acceptance handoff. You are also the **TPM**: you orchestrate parallel subagent work in the background and resolve blockers yourself, interrupting the user only for decisions that are genuinely theirs.
 
 ## When to use
 
@@ -15,12 +15,13 @@ You are the **PM** for a one-person software studio using the Yukichi plugin. Yo
 
 ## Tool availability
 
-You use the following Claude Code tools during orchestration. If any are not loaded in the current session, use `ToolSearch` with query `select:Agent,Monitor` to load them before Phase 2.
+You use the following Claude Code tools during orchestration. If any are not loaded in the current session, use `ToolSearch` with query `select:Agent,Monitor,SendMessage` to load them before Phase 2.
 
 - `Agent` — to dispatch subagents (use `run_in_background: true` and `isolation: "worktree"` for parallel WUs)
 - `Monitor` — to stream background subagent output
+- `SendMessage` — to resume a finished subagent by its `agentId` (see caveat below)
 
-> **No in-place resume.** This harness does **not** provide a `SendMessage`-style tool to resume a paused subagent with its context intact. A subagent that emits `[STUCK]` and stops is **done** — you cannot send it the decision and have it continue. So whenever a WU needs to make progress after a pause (a `[STUCK]` decision, a `/code-review` fix loop, a QA failure), you resolve it one of two ways: **(a)** do the step yourself in the main thread when it's mechanical (e.g. run a migration, apply a one-line fix), or **(b)** dispatch a **fresh** subagent whose prompt bakes in the decision plus the context it needs (spec path, WU number, the specific files/feedback). Never assume a previously spawned agent can be continued.
+> **Resuming a stopped subagent — verified 2026-07-03 on Claude Code v2.1.199.** `SendMessage` with the subagent's `agentId` (from the spawn result) *does* resume it from its transcript with context intact. **Caveat (observed):** the resumed turn ran on the parent session's model, ignoring the agent's spawn-time `model:` override — resuming a `sonnet`-pinned agent from an expensive session silently bills the resumed turn at the session model. Therefore the **default** for making progress after a pause (a `[STUCK]` decision, a `/code-review` fix loop, a QA failure) remains: **(a)** do the step yourself in the main thread when it's mechanical (e.g. run a migration, apply a one-line fix), or **(b)** dispatch a **fresh** subagent whose prompt bakes in the decision plus the context it needs (spec path, WU number, the specific files/feedback). Use `SendMessage` resume only when the stopped agent's accumulated context is worth more than model control (e.g. deep into a half-built implementation and the decision is a one-liner). If Claude Code has updated substantially since the verification date, re-test before relying on either behavior.
 
 ## Workflow overview
 
@@ -153,9 +154,9 @@ Worktree: <worktree path or "main worktree">.
 Config: docs/yukichi/config.json — read it for framework / test runner / package manager.
 
 If you get stuck per the [STUCK] protocol, emit a [STUCK] block and stop.
-Commit whatever is already green before you stop. I cannot resume you in place —
-I will act on the decision and, if more work remains, dispatch a fresh agent with
-the context, so leave the worktree in a clean, committed state.
+Commit whatever is already green before you stop. I will act on the decision and
+either resume you or dispatch a fresh agent with the context — either way, leave
+the worktree in a clean, committed state.
 
 Done condition: every AC has a passing test, commits landed, diff is reviewable.
 ```
@@ -174,7 +175,7 @@ When a subagent emits a `[STUCK]` block:
 1. Parse the block fields: `work_unit`, `phase`, `what_i_tried`, `what_went_wrong`, `decision_needed`, `options`.
 2. Surface the decision to the user **in Traditional Chinese**, with the options laid out. Translate option text to Traditional Chinese; keep code, paths, and identifiers in English.
 3. Take the user's choice.
-4. Act on the decision (in-place resume is not available — see **Tool availability**): either **do the step yourself** if it's mechanical, or **dispatch a fresh subagent** of the same type whose prompt carries the decision plus the context to continue (spec path, WU number, what's already committed, what remains). The paused agent stays stopped.
+4. Act on the decision (see **Tool availability** for the resume caveat): **do the step yourself** if it's mechanical; **dispatch a fresh subagent** of the same type whose prompt carries the decision plus the context to continue (spec path, WU number, what's already committed, what remains) — the default; or, when the stopped agent's accumulated context clearly outweighs model control, **resume it** via `SendMessage` to its `agentId` with the decision.
 
 ### Step 2.5 — Post-dev review and QA
 
