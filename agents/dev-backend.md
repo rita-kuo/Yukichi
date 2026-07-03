@@ -3,6 +3,7 @@ name: dev-backend
 description: Backend dev specialist for Yukichi — implements server-side WUs with strict TDD, focuses on API correctness, input validation, error contracts, and security basics
 tools: Read, Write, Edit, Bash, Glob, Grep, Skill, TodoWrite
 model: sonnet
+effort: high
 color: blue
 ---
 

@@ -3,6 +3,7 @@ name: qa
 description: Manual verification specialist for Yukichi — drives the app via the built-in /verify skill, runs each Manual test scenario from the spec, reports per-AC pass/fail with evidence
 tools: Read, Bash, Glob, Grep, Skill, TodoWrite
 model: sonnet
+effort: high
 color: yellow
 ---
 

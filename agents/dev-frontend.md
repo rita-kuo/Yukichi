@@ -3,6 +3,7 @@ name: dev-frontend
 description: Frontend dev specialist for Yukichi — implements UI WUs with strict TDD, always applies a UX baseline checklist (three-state, feedback, a11y, responsive, human error copy)
 tools: Read, Write, Edit, Bash, Glob, Grep, Skill, TodoWrite
 model: sonnet
+effort: high
 color: green
 ---
 
