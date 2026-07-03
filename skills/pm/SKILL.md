@@ -132,6 +132,8 @@ Present the spec to the user. Wait for explicit approval before moving to Phase 
 
 ### Step 2.1 — Parallelization plan
 
+**Create the task branch first:** after spec approval, in the main checkout run `git checkout -b feat/<slug>` from the repo's default branch. This is the `<task branch>` that every WU worktree branches from and merges into — never cut WU branches from whatever happens to be checked out.
+
 Re-check `Files (expected scope)` across WUs marked `parallel-with`. If two parallel WUs touch the same files, silently serialize them — you decided this; no user confirmation needed unless it materially changes the user-visible timeline.
 
 ### Step 2.2 — Dispatch
@@ -142,7 +144,7 @@ Re-check `Files (expected scope)` across WUs marked `parallel-with`. If two para
 2. Dispatch with `run_in_background: true` and **no `isolation` parameter**, passing the worktree path in the prompt:
    - **Frontend-only WU:** `subagent_type: "dev-frontend"`.
    - **Backend-only WU:** `subagent_type: "dev-backend"`.
-   - **Full-stack WU:** dispatch both `dev-frontend` and `dev-backend` with the **same worktree path**. Their file scopes are disjoint by spec; both must read the spec's `API contracts` section.
+   - **Full-stack WU:** dispatch `dev-backend` first, then `dev-frontend` **after the backend completes**, both with the **same worktree path**. Never run them simultaneously — disjoint file scopes don't prevent races on the shared git index (`index.lock` contention; one agent's staged files swept into the other's commit). Both must read the spec's `API contracts` section.
 
 > **Gitignored files don't exist in worktrees.** `docs/yukichi/` is gitignored, so the spec and `config.json` are absent from every worktree. Always pass both as **absolute paths into the main checkout** — never as relative paths.
 
@@ -192,10 +194,10 @@ When a dev subagent (or both, for full-stack) completes a WU:
 2. **Stage the merge without committing:** on the task branch in the main checkout, `git merge --no-ff --no-commit wu-<N>`. The WU's changes are now exactly the current working diff. If the merge produces a non-trivial conflict, abort and surface it to the user with options.
 3. Invoke built-in `/code-review` — it reviews the current working diff, which is now scoped to precisely this WU.
 4. If `/code-review` surfaces blocking issues: `git merge --abort`, dispatch a fresh dev subagent into the worktree for the fix loop — its prompt carries the WU number, spec path (absolute, main checkout), the worktree path, and the specific review findings to address. Then repeat from step 2.
-5. On review pass: commit the merge, then `git worktree remove <absolute worktree path>` and delete branch `wu-<N>`.
+5. On review pass: commit the merge. **Keep the worktree** — QA may still fail, and the fix loop needs it.
 6. Dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and the absolute spec path.
-7. If the QA Report contains any `[❌]` — or any `[⚠]` scenario that touches an acceptance criterion — route it back to a dev subagent for a fix loop (`[⚠]` means QA could not exercise the scenario; unexercised ACs are not passes).
-8. Continue until both review and QA pass for that WU — subject to the fix-loop cap below.
+7. If the QA Report contains any `[❌]` — or any `[⚠]` scenario that touches an acceptance criterion — dispatch a fresh dev subagent **into the still-existing worktree** for the fix loop (prompt carries the WU number, absolute spec path, worktree path, and the QA failures; `[⚠]` means QA could not exercise the scenario, and unexercised ACs are not passes). When the fix completes, repeat from step 2 — the new commits become the next staged merge.
+8. Only when both review and QA pass: `git worktree remove <absolute worktree path>` and delete branch `wu-<N>`. All loops are subject to the fix-loop cap below.
 
 **Fix-loop escalation ladder.** If the user has `~/.claude/rules/delegation.md`, its ladder governs; the portable default is:
 
