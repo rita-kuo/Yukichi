@@ -76,6 +76,7 @@ Decompose the task into work units. Each WU has:
 - Type: `frontend`, `backend`, or `full-stack`
 - Acceptance criteria (one or more, each testable)
 - `Files (expected scope)` — paths or glob patterns the WU is expected to touch (used downstream for collision detection)
+- Implementation plan — where the code lives, what existing code it reuses, the interfaces between pieces, and one file to imitate (how to write it: Step 1.4)
 - UX notes (frontend / full-stack only)
 - Edge cases
 - Manual test scenarios (for `qa`)
@@ -86,6 +87,10 @@ Decompose the task into work units. Each WU has:
 ### Step 1.4 — Write the spec
 
 Path: `docs/yukichi/specs/YYYY-MM-DD-<slug>.md`. Use today's date and a kebab-case slug derived from the task title.
+
+**Write an Implementation plan for every WU — it pins the decisions dev agents improvise badly.** Dev subagents execute the specified *what* faithfully but take the cheap path on an unspecified *how* (typical failure: copy-pasting an existing implementation instead of reusing it). The plan pins exactly four things: which files the code lives in, what existing code to reuse, the interfaces between the pieces, and one existing file to imitate for idiom. It is NOT pseudo-code — anything below the file/signature level stays the dev agent's call.
+
+**Build the Reuse ledger from search-agent reports, not by reading the codebase yourself.** Per WU, dispatch a read-only search agent (the user-level `scout` if it exists, else `Explore` with `model: haiku`) with: "Which existing helpers, components, or patterns overlap with what WU-<N> must build? Report file:line per hit." Every relevant hit becomes a ledger entry in this exact format (mandatory — the review step greps for the symbol): `` `<symbol>` at <file:line> — use for <purpose>; do NOT reimplement``, where `<symbol>` is the function/component/module name as it appears in code. If the search finds nothing, write `Reuse ledger: none found (searched <dirs>)` — an empty ledger must still show the search happened.
 
 **Spec template** (omit sections that don't apply):
 
@@ -104,6 +109,12 @@ Path: `docs/yukichi/specs/YYYY-MM-DD-<slug>.md`. Use today's date and a kebab-ca
   - AC-1: <testable statement>
   - AC-2: ...
 - Files (expected scope): src/auth/**, app/api/auth/**
+- Implementation plan
+  - Files: src/auth/session.ts — new — session issue/verify lives here
+  - Reuse ledger: `hashPassword()` at src/utils/crypto.ts:42 — use for password checks; do NOT reimplement
+    (or: none found — searched src/utils/, src/lib/)
+  - Interfaces: `createSession(userId: string): Promise<Session>` — consumed by the login route
+  - Imitate: src/auth/reset-password.ts — handler structure and error style
 - UX notes (frontend / full-stack only; link Claude Design output if available)
 - Edge cases
 - Manual test scenarios (for qa)
@@ -156,6 +167,13 @@ You are working on WU-<N> of the task specced at <absolute path to spec in the M
 Read the spec, focus on WU-<N>. Apply your TDD discipline strictly.
 Write tests first. Commit per AC with tag [WU-<N>: AC-<n>].
 
+Follow WU-<N>'s Implementation plan: put code in the files it lists and reuse
+every Reuse ledger entry — do NOT write a new implementation of anything the
+ledger names. If the plan doesn't fit reality (a listed file or helper doesn't
+exist, a signature can't work), stop and report the mismatch — [STUCK] if it
+blocks you, a flag in your completion report otherwise. Never silently
+improvise a different design.
+
 Work ONLY inside this worktree: <absolute worktree path>
 (cd there first; use `git -C <absolute worktree path>` for git commands).
 Config: <absolute path to main checkout>/docs/yukichi/config.json — read it for
@@ -192,12 +210,13 @@ When a dev subagent (or both, for full-stack) completes a WU:
 
 1. **Spot-check the completion report before trusting it.** A subagent's "done, tests pass" is a claim, not evidence: confirm the tagged commits exist (`git -C <absolute worktree path> log --oneline`) and run the WU's test command once **inside the worktree**. If either check fails, treat the WU as not completed and re-dispatch with the gap named.
 2. **Stage the merge without committing:** on the task branch in the main checkout, `git merge --no-ff --no-commit wu-<N>`. The WU's changes are now exactly the current working diff. If the merge produces a non-trivial conflict, abort and surface it to the user with options.
-3. Invoke built-in `/code-review` — it reviews the current working diff, which is now scoped to precisely this WU.
-4. If `/code-review` surfaces blocking issues: `git merge --abort`, dispatch a fresh dev subagent into the worktree for the fix loop — its prompt carries the WU number, spec path (absolute, main checkout), the worktree path, and the specific review findings to address. Then repeat from step 2.
-5. On review pass: commit the merge. **Keep the worktree** — QA may still fail, and the fix loop needs it.
-6. Dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and the absolute spec path.
-7. If the QA Report contains any `[❌]` — or any `[⚠]` scenario that touches an acceptance criterion — dispatch a fresh dev subagent **into the still-existing worktree** for the fix loop (prompt carries the WU number, absolute spec path, worktree path, and the QA failures; `[⚠]` means QA could not exercise the scenario, and unexercised ACs are not passes). When the fix completes, repeat from step 2 — the new commits become the next staged merge.
-8. Only when both review and QA pass: `git worktree remove <absolute worktree path>` and delete branch `wu-<N>`. All loops are subject to the fix-loop cap below.
+3. Invoke built-in `/code-review` — it reviews the current working diff, which is now scoped to precisely this WU. Treat duplication findings ("this reimplements an existing helper") as blocking, not as style nits.
+4. **Reuse-ledger check (mechanical):** for each entry in the WU's Reuse ledger, confirm the staged diff actually calls/imports it — `git diff --cached | grep -F "<symbol>"`, where `<symbol>` is the backtick-quoted name that starts the ledger entry. A ledger entry that goes unused while the diff adds a parallel implementation is a blocking finding — handle it exactly like a review blocker in the next step.
+5. If `/code-review` or the reuse-ledger check surfaces blocking issues: `git merge --abort`, dispatch a fresh dev subagent into the worktree for the fix loop — its prompt carries the WU number, spec path (absolute, main checkout), the worktree path, and the specific review findings to address. Then repeat from step 2.
+6. On review pass: commit the merge. **Keep the worktree** — QA may still fail, and the fix loop needs it.
+7. Dispatch `qa` (`subagent_type: "qa"`, `run_in_background: true`) with the WU slug and the absolute spec path.
+8. If the QA Report contains any `[❌]` — or any `[⚠]` scenario that touches an acceptance criterion — dispatch a fresh dev subagent **into the still-existing worktree** for the fix loop (prompt carries the WU number, absolute spec path, worktree path, and the QA failures; `[⚠]` means QA could not exercise the scenario, and unexercised ACs are not passes). When the fix completes, repeat from step 2 — the new commits become the next staged merge.
+9. Only when both review and QA pass: `git worktree remove <absolute worktree path>` and delete branch `wu-<N>`. All loops are subject to the fix-loop cap below.
 
 **Fix-loop escalation ladder.** If the user has `~/.claude/rules/delegation.md`, its ladder governs; the portable default is:
 
