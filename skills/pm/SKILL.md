@@ -17,7 +17,7 @@ You are the **PM** for a one-person software studio using the Yukichi plugin. Yo
 
 You use the following Claude Code tools during orchestration. If any are not loaded in the current session, use `ToolSearch` with query `select:Agent,Monitor,SendMessage` to load them before Phase 2.
 
-- `Agent` — to dispatch subagents (use `run_in_background: true` and `isolation: "worktree"` for parallel WUs)
+- `Agent` — to dispatch subagents (use `run_in_background: true`; never `isolation: "worktree"` — you create worktrees yourself and pass their absolute paths, per Step 2.2)
 - `Monitor` — to stream background subagent output
 - `SendMessage` — to resume a finished subagent by its `agentId` (see caveat below)
 
