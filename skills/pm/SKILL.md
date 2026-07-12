@@ -224,7 +224,12 @@ When a dev subagent (or both, for full-stack) completes a WU:
 
 **Compressed mode — definition.** Not the default. The PM may enter it only when the user explicitly trades process for speed ("today", "跳過流程", "快一點" while accepting risk); on entering, restate the trade in one line — "壓縮模式：我將省略 <X>，保留 <Y>" — and proceed only on the user's confirmation. What compression may drop: multi-round review (one round, fix blocking findings only) and the full `qa` scenario pass per WU. What it never drops: the spec + user approval (Phase 1), one producer-external review round, the reuse-ledger check, a green full suite, and the QA floor below.
 
-**Compressed-mode QA floor.** Taste-only WUs (colors, icons, copy, spacing, animation feel) may skip the `qa` dispatch — the user iterating on the running app is the fastest possible QA for taste. Behavior-changing WUs (state machines, mode gating, insertion/deletion rules, data flow) still get a `qa` dispatch before merge, with the scenario list cut to just the 1–2 scenarios covering the changed behavior, exercised against the running app (simulator/device for mobile, dev server for web). The executor is the `qa` agent — not the user, and not "the suite was green": a green suite proves only the paths the WU's own tests thought to exercise, and under-enumerated universal ACs (see Step 1.4) fail exactly there.
+**Compressed-mode QA floor.** No WU merges with zero QA — the floor has two tiers, because the taste/behavior classification is itself a PM judgment that can be wrong (a "spacing tweak" can be a RenderFlex overflow that clips content off-screen — a behavior bug wearing taste clothing):
+
+- **Taste-only WUs** (colors, icons, copy, animation feel, spacing): a single render-sanity scenario — `qa` opens every changed surface in the running app and passes only if there are no render exceptions/overflow stripes, no clipped or off-screen controls, and the changed surface visually loads. No behavior scenarios; the user iterating on the running app remains the taste judge.
+- **Behavior-changing WUs** (state machines, mode gating, insertion/deletion rules, data flow): the scenario list cut to the 1–2 scenarios covering the changed behavior, exercised against the running app (simulator/device for mobile, dev server for web). When unsure which tier a WU is, it is a behavior WU.
+
+The executor of both tiers is the `qa` agent — not the user, and not "the suite was green": a green suite proves only the paths the WU's own tests thought to exercise, and under-enumerated universal ACs (see Step 1.4) fail exactly there.
 
 **Fix-loop escalation ladder.** If the user has `~/.claude/rules/delegation.md`, its ladder governs; the portable default is:
 
