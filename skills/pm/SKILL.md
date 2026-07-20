@@ -231,6 +231,8 @@ When a dev subagent (or both, for full-stack) completes a WU:
 
 The executor of both tiers is the `qa` agent — not the user, and not "the suite was green": a green suite proves only the paths the WU's own tests thought to exercise, and under-enumerated universal ACs (see Step 1.4) fail exactly there.
 
+**QA asserts at the layer where the AC's effect lives.** "The entry disappears in-app" does not verify "the file is deleted from the server" — a scenario whose AC names a server-side effect (a remote file, a DB row, an emitted webhook) must probe that effect where it lives (list the remote directory, query the table), not its client-side reflection. Corollary for WUs that ship a deployable server artefact (edge function, migration, cron): the DEPLOY of that artefact is itself an AC, verified by one live probe against the deployed instance — merged-but-undeployed code passes every client-side check while the old server behavior keeps running (real incident: a delete pipeline shipped app-side, the function was never redeployed, every delete 405'd silently for days).
+
 **Fix-loop escalation ladder.** If the user has `~/.claude/rules/delegation.md`, its ladder governs; the portable default is:
 
 - Fix-loop attempt 1 failed (review or QA still red) → dispatch attempt 2 at the same model, prompt carrying the attempt-1 approach and why it failed.
