@@ -1,0 +1,10 @@
+{
+  "name": "yukichi",
+  "description": "A multi-role dev workflow for Claude Code.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Rita Kuo",
+    "email": "tn.rita.kuo@gmail.com"
+  },
+  "keywords": ["workflow", "multi-agent", "tdd", "spec-driven"]
+}
