@@ -1,0 +1,66 @@
+## Cross-platform delivery policy
+
+### Evidence before trust
+
+Treat a worker's completion report as a claim. Before review, confirm that the required AC-tagged commits exist and run the WU test command in its worktree. A WU is incomplete if either check fails.
+
+Treat duplication of an existing helper named in the reuse ledger as blocking. For each ledger entry, mechanically confirm that the staged diff calls or imports the named symbol. If the symbol is unused while a parallel implementation was added, return the WU for correction.
+
+Do not remove a WU worktree until independent review and QA both pass. QA or review fixes must return through the same evidence gates.
+
+### QA integrity
+
+No WU passes with zero QA. A scenario that could not actually be exercised is `[⚠] not verified`, never `✅`. Any unverified scenario touching an AC blocks acceptance.
+
+Assert an effect at the layer where it lives. A client-side disappearance does not prove a server file or database row was deleted. Probe remote files, rows, jobs, webhooks, or other server effects directly when an AC names them.
+
+For deployable server artifacts such as functions, migrations, jobs, or scheduled tasks, make deployment an explicit AC and verify it with a live probe. Merged but undeployed code is not delivered.
+
+### Compressed mode
+
+Compressed mode is never the default. Enter it only when the user explicitly accepts risk in exchange for speed. State `壓縮模式：我將省略 <X>，保留 <Y>` and wait for confirmation.
+
+Compression may reduce review to one independent round that fixes blocking findings and may reduce the QA scenario set. It never removes:
+
+- the spec and approval gate;
+- one producer-external review;
+- the reuse-ledger check;
+- a green full suite;
+- the QA floor below.
+
+QA floor:
+
+- **Taste-only WU:** QA opens every changed surface and checks for render exceptions, overflow, clipping, off-screen controls, and failure to load.
+- **Behavior-changing WU:** QA runs the one or two scenarios that directly exercise the changed behavior in the running product.
+
+When uncertain, classify the WU as behavior-changing. QA performs this work; neither a green suite nor user iteration substitutes for it.
+
+### Fix-loop escalation
+
+Unless a repository-specific rule defines a stricter ladder:
+
+1. After attempt 1 fails, run attempt 2 with the same model class and include the failed approach and evidence.
+2. After attempt 2 fails, run attempt 3 with a stronger model or reasoning setting and include the complete failure trail.
+3. After attempt 3 fails, stop. Present the trail and two materially different approaches to the user.
+
+Escalating without the failure trail wastes the escalation. Three failed attempts indicate a potentially wrong direction, not merely insufficient persistence.
+
+### STUCK protocol
+
+Roles emit this exact block and then stop:
+
+```text
+[STUCK]
+work_unit: WU-<N>
+phase: dev | review | qa
+what_i_tried:
+  - <bullet>
+what_went_wrong: <one sentence>
+decision_needed: <one sentence>
+options:
+  - A: <option> — consequence
+  - B: <option> — consequence
+```
+
+Before stopping, implementation roles commit everything already green and leave their worktree clean. Surface genuine user decisions in Traditional Chinese while preserving code, paths, commands, and identifiers in English.
+

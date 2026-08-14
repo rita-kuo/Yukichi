@@ -1,0 +1,47 @@
+## Phase 2 — Claude Code orchestration
+
+### Runtime tools
+
+Use Claude Code's `Agent`, `Monitor`, and `SendMessage` capabilities. Dispatch implementation and QA agents in the background. Prefer a fresh agent for review or QA fix loops so the prompt can carry the complete failure trail; resume an existing agent only when its accumulated context is materially more valuable.
+
+Use an independent read-only `scout` agent for reuse discovery when available; otherwise use `Explore` with an economical model. Require `file:line` evidence.
+
+### Branches and worktrees
+
+After spec approval, create `feat/<slug>` from the repository's default branch. Create each WU branch and worktree yourself so the absolute path is known:
+
+```text
+git worktree add <absolute-parent>/<repo>-wu<N> -b wu-<N> feat/<slug>
+```
+
+Never use the `Agent` tool's hidden worktree isolation for this workflow. Pass the explicit path and tell the agent to work only there.
+
+Gitignored `docs/yukichi/` files do not appear in worktrees. Pass absolute paths from the main checkout for the spec and config.
+
+Dispatch:
+
+- frontend WU → `dev-frontend`;
+- backend WU → `dev-backend`;
+- full-stack WU → `dev-backend`, then `dev-frontend`, sequentially in the same worktree.
+
+Every prompt must name the WU, absolute spec and config paths, worktree path, implementation plan, reuse obligation, TDD/commit requirement, `[STUCK]` behavior, and done condition.
+
+### Monitor and resolve blockers
+
+Monitor every background agent. When it emits `[STUCK]`, translate the user-facing decision and options to Traditional Chinese, obtain the user's choice, and either perform a mechanical step in the main thread, dispatch a fresh role agent with full context, or resume the original agent when preserving its context is worth it.
+
+### Review and QA loop
+
+For a completed WU:
+
+1. Verify tagged commits and rerun the WU tests inside the worktree.
+2. On the task branch, stage the merge with `git merge --no-ff --no-commit wu-<N>`.
+3. Invoke `/code-review` on that staged WU diff. Treat duplication and unused reuse-ledger entries as blocking.
+4. On a blocker, abort the merge and dispatch a fresh implementation agent into the retained worktree with the complete findings.
+5. On review pass, commit the merge and retain the worktree.
+6. Dispatch `qa` with the absolute spec and config paths. QA uses Claude Code's `/verify` capability and browser tools where required.
+7. Treat every `❌` and every AC-related `⚠` as blocking. Send the evidence through another implementation, review, and QA loop.
+8. Only after review and QA pass, remove the worktree and delete `wu-<N>`.
+
+If a merge has a non-trivial conflict, abort it and present options to the user.
+

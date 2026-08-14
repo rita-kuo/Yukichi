@@ -1,0 +1,11 @@
+{
+  "name": "yukichi-plugin-source",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-variants.mjs",
+    "check": "node scripts/build-variants.mjs --check",
+    "test": "node scripts/build-variants.mjs --check && node scripts/test-architecture.mjs"
+  }
+}

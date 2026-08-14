@@ -1,0 +1,25 @@
+{
+  "name": "yukichi",
+  "version": "0.2.0",
+  "description": "A spec-driven multi-role development workflow for Codex.",
+  "author": {
+    "name": "Rita Kuo",
+    "email": "tn.rita.kuo@gmail.com"
+  },
+  "repository": "https://github.com/rita-kuo/Yukichi",
+  "keywords": ["workflow", "multi-agent", "tdd", "spec-driven", "qa"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Yukichi",
+    "shortDescription": "Spec-driven multi-role development workflow",
+    "longDescription": "Turn a development request into an approved spec, delegated implementation, independent review, evidence-based QA, and a Traditional Chinese acceptance handoff.",
+    "developerName": "Rita Kuo",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": [
+      "Use Yukichi to start a new development task.",
+      "Use Yukichi to continue the current approved spec."
+    ]
+  }
+}
+

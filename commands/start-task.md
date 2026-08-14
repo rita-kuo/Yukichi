@@ -1,16 +1,10 @@
 ---
-description: Start a new dev task with Yukichi's PM workflow
+description: Start a new development task with Yukichi's PM workflow
 argument-hint: "[optional one-line task summary]"
 ---
+<!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
+<!-- Yukichi build: 659137d33444 -->
 
-# Start a new task
+Invoke the Yukichi `pm` skill. Treat `$ARGUMENTS` as the initial task seed when non-empty. Otherwise ask: "What task would you like to start today?"
 
-Invoke the Yukichi PM skill (`pm` in this plugin's `skills/`) to begin a new dev task.
-
-User-provided argument: $ARGUMENTS
-
-If `$ARGUMENTS` is non-empty, use it as the **task seed** when starting Phase 1 — treat it as the user's initial one-line description and dive straight into clarifying questions.
-
-If `$ARGUMENTS` is empty, start Phase 1 with the opening question: "What task would you like to start today?"
-
-Always follow the full PM workflow defined in the PM skill: per-repo config detection → requirements clarification → spec authoring → user approval → orchestration → acceptance handoff.
+Follow the complete workflow through repository detection, requirements, spec authoring, explicit approval, orchestration, independent review, QA, and acceptance handoff.
