@@ -49,3 +49,7 @@ If a merge has a non-trivial conflict, abort it and present options to the user.
 
 Use the shared repair-generation bookkeeping and carry its complete failure trail. Generation 1 and generation 2 dispatch the applicable scoped plugin agent at `sonnet` / `high`. Generation 3 uses a per-invocation model override to `opus` / `high`; this override takes precedence over agent frontmatter for that invocation.
 
+### Claude capability availability
+
+Before dispatch or verification, confirm the exact model, effort, scoped plugin agent, review command, and required verification capability are available. If any is unavailable, record the missing binding in the evidence and do not claim the requested tier or a pass. Environment policy may substitute a per-invocation model override only with an explicit visible record in the evidence naming the requested binding, the substitute, and the resulting verification limit; it must never be silently represented as the requested tier.
+

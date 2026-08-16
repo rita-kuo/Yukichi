@@ -48,6 +48,10 @@ If a merge has a non-trivial conflict, abort it and present options to the user.
 
 Use the shared repair-generation bookkeeping and failure trail. For Codex execution, generation 1 and generation 2 use `gpt-5.6-terra` / `high`; generation 3 uses `gpt-5.6-sol` / `xhigh`. Pass the selected model and reasoning effort explicitly with each repair dispatch so a worker cannot inherit a lower tier.
 
+### Codex capability availability
+
+Before dispatch or verification, confirm the exact model, reasoning effort, namespaced role skill, reviewer mode, and required verification capability are available. If any is unavailable, record the missing binding in the evidence and do not claim the requested tier or a pass. A fallback is allowed only with an explicit visible record in the evidence naming the requested binding, the substitute, and the resulting verification limit.
+
 ### Reload after editing Yukichi during an in-flight task
 
 When the user asks to change a prompt-only Yukichi rule while another repository task is in progress:
