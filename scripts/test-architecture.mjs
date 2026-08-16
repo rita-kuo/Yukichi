@@ -124,18 +124,44 @@ for (const [metadataPath, skill] of [
 }
 
 for (const invariant of [
-  "Reuse ledger",
-  "one producer-external review",
-  "Generation 3",
-  "A fourth generation is forbidden",
+  '"schema_version": 1',
+  'commands` has exactly `start` and `full_suite`',
+  "every observed exit code is zero",
   "one initial local attempt plus at most two retries",
-  "full suite",
-  "No WU passes with zero QA",
-  "deployment",
+  "A fourth generation is forbidden without a user decision",
+  "platform-neutral label `BLOCKING` or `NON_BLOCKING`",
+  "current `HEAD`, selected base commit or branch, dirty state",
+  "Production always requires just-in-time confirmation",
 ]) {
-  assert.ok(generated.claudePm.includes(invariant), `Claude PM is missing shared invariant: ${invariant}`);
-  assert.ok(generated.codexPm.includes(invariant), `Codex PM is missing shared invariant: ${invariant}`);
+  assert.ok(generated.claudePm.includes(invariant), `Claude PM is missing exact WU-1 invariant: ${invariant}`);
+  assert.ok(generated.codexPm.includes(invariant), `Codex PM is missing exact WU-1 invariant: ${invariant}`);
 }
+
+for (const outputName of ["claudeFrontend", "claudeBackend", "codexFrontend", "codexBackend"]) {
+  assert.ok(generated[outputName].includes("one primary owner"), `${outputName} is missing exact WU-1 AC ownership binding`);
+  assert.ok(generated[outputName].includes("[WU-N: AC-N]"), `${outputName} is missing exact WU-1 AC commit binding`);
+}
+
+for (const invariant of [
+  "`gpt-5.6-terra` at `medium`",
+  "`gpt-5.6-terra` at `high`",
+  "`gpt-5.6-terra` / `high`",
+  "`gpt-5.6-sol` / `xhigh`",
+  "A fallback is allowed only with an explicit visible record",
+  "$yukichi:dev-frontend",
+  "$yukichi:dev-backend",
+  "$yukichi:qa",
+  "Already-running subagents retain their original instructions",
+]) assert.ok(generated.codexPm.includes(invariant), `Codex PM is missing exact WU-2 binding: ${invariant}`);
+
+for (const invariant of [
+  "`haiku` / `medium`",
+  "`sonnet` / `high`",
+  "/code-review high",
+  "`opus` / `high`",
+  "/reload-plugins",
+  "running agents retain their original instructions",
+]) assert.ok(generated.claudePm.includes(invariant), `Claude PM is missing exact WU-2 binding: ${invariant}`);
 
 const readme = await read("README.md");
 for (const requiredDocumentation of [
