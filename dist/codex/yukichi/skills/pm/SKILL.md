@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 1d903ffc58fd -->
+<!-- Yukichi build: c9aa5a64155b -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `1d903ffc58fd`
+Active build fingerprint: `c9aa5a64155b`
 
 # PM / TPM role
 
@@ -54,6 +54,12 @@ Use exactly this schema (and no additional top-level keys):
 On later tasks, read the cached config first and update it only when the repository has materially changed.
 
 If `docs/yukichi/` does not exist, create it and add `docs/yukichi/` to `.gitignore` unless the user explicitly wants these working specs committed.
+
+### Git preflight
+
+Before mutations, record the repository root, current `HEAD`, selected base commit or branch, dirty state, and existing task/WU branches and worktrees. Confirm that the selected base is the intended commit for the task before creating a branch or worktree.
+
+Never discard unrelated changes. Do not guess through a branch/worktree collision or silently continue from the wrong commit: stop, report the recorded state, and ask for a decision when either occurs.
 
 ### Clarify requirements
 

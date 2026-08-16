@@ -32,6 +32,12 @@ On later tasks, read the cached config first and update it only when the reposit
 
 If `docs/yukichi/` does not exist, create it and add `docs/yukichi/` to `.gitignore` unless the user explicitly wants these working specs committed.
 
+### Git preflight
+
+Before mutations, record the repository root, current `HEAD`, selected base commit or branch, dirty state, and existing task/WU branches and worktrees. Confirm that the selected base is the intended commit for the task before creating a branch or worktree.
+
+Never discard unrelated changes. Do not guess through a branch/worktree collision or silently continue from the wrong commit: stop, report the recorded state, and ask for a decision when either occurs.
+
 ### Clarify requirements
 
 Ask one clarifying question at a time. Prefer multiple choice when the choices are natural; otherwise ask an open question. Establish:
