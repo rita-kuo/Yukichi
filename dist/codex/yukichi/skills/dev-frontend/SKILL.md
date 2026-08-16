@@ -3,9 +3,9 @@ name: dev-frontend
 description: Implement a Yukichi frontend WU with strict TDD and product-design ownership. Use only when Yukichi PM delegates a specific frontend or full-stack work unit with a spec and worktree.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 3ba5da137ea2 -->
+<!-- Yukichi build: abb7f0874a9f -->
 
-Active build fingerprint: `3ba5da137ea2`
+Active build fingerprint: `abb7f0874a9f`
 
 # Frontend and product design role
 

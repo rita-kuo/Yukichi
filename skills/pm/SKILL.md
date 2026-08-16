@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 3ba5da137ea2 -->
+<!-- Yukichi build: abb7f0874a9f -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `3ba5da137ea2`
+Active build fingerprint: `abb7f0874a9f`
 
 # PM / TPM role
 
@@ -260,13 +260,15 @@ When uncertain, classify the WU as behavior-changing. QA performs this work; nei
 
 ### Fix-loop escalation
 
-Unless a repository-specific rule defines a stricter ladder:
+Keep Local execution retries separate from PM repair generations. A local execution retry is a role rerunning its own command for the same error: it gets one initial local attempt plus at most two retries. Record the error signature, failed approach, and evidence with each retry; do not reset this counter by changing hands or phase.
 
-1. After attempt 1 fails, run attempt 2 with the same model class and include the failed approach and evidence.
-2. After attempt 2 fails, run attempt 3 with a stronger model or reasoning setting and include the complete failure trail.
-3. After attempt 3 fails, stop. Present the trail and two materially different approaches to the user.
+PM repair generations are producer assignments, tracked independently for each WU, phase, AC, and root cause:
 
-Escalating without the failure trail wastes the escalation. Three failed attempts indicate a potentially wrong direction, not merely insufficient persistence.
+1. Generation 1 is the original producer.
+2. Generation 2 carries the failure trail at the same tier.
+3. Generation 3 carries the complete failure trail at the escalated platform tier.
+
+A fourth generation is forbidden without a user decision. Present the full trail and two materially different approaches to the user. Escalating without the failure trail wastes the escalation; three failed generations indicate a potentially wrong direction, not merely insufficient persistence.
 
 ### STUCK protocol
 

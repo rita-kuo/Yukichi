@@ -7,7 +7,7 @@ effort: high
 color: yellow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 3ba5da137ea2 -->
+<!-- Yukichi build: abb7f0874a9f -->
 
 # QA role
 
