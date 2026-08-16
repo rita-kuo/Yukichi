@@ -103,4 +103,18 @@ await withFixture(async (root) => {
   }
 });
 
+await withFixture(async (root) => {
+  await renderVariants({ repoRoot: root });
+  const unrelated = path.join(root, "keep.txt");
+  await writeFile(unrelated, "preserve malformed-case neighbor\n", "utf8");
+  await writeFile(
+    path.join(root, ".yukichi-generated.json"),
+    `${JSON.stringify({ version: 1, target: "claude-code", generated: ["skills\\not-portable.md"] }, null, 2)}\n`,
+    "utf8",
+  );
+
+  await assert.rejects(renderVariants({ repoRoot: root }), /Invalid generated inventory path/);
+  assert.equal(await readFile(unrelated, "utf8"), "preserve malformed-case neighbor\n", "malformed inventory entries must not delete neighboring files");
+});
+
 process.stdout.write("Build-variant tests passed.\n");
