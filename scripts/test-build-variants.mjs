@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile, mkdir } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile, mkdir, unlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -39,6 +39,20 @@ await withFixture(async (root) => {
       generated: ["skills/example.md"],
     });
   }
+});
+
+await withFixture(async (root) => {
+  const { targets } = await renderVariants({ repoRoot: root });
+  const output = path.join(targets[0].output, "skills", "example.md");
+
+  await unlink(output);
+  const missing = await renderVariants({ repoRoot: root, checkOnly: true });
+  assert.ok(missing.mismatches.includes(path.relative(root, output)), "--check must report a missing generated output");
+
+  await renderVariants({ repoRoot: root });
+  await writeFile(output, "stale content\n", "utf8");
+  const stale = await renderVariants({ repoRoot: root, checkOnly: true });
+  assert.ok(stale.mismatches.includes(path.relative(root, output)), "--check must report changed generated content");
 });
 
 process.stdout.write("Build-variant tests passed.\n");
