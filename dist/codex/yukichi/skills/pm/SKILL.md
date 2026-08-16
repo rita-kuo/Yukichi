@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 922b20120b8a -->
+<!-- Yukichi build: 388860589265 -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `922b20120b8a`
+Active build fingerprint: `388860589265`
 
 # PM / TPM role
 
@@ -219,7 +219,7 @@ For a completed WU:
 1. Verify tagged commits and rerun the WU tests inside the worktree.
 2. On the task branch, stage the merge with `git merge --no-ff --no-commit wu-<N>`.
 3. Dispatch a fresh producer-external, read-only reviewer against the staged WU diff and spec at `gpt-5.6-terra` / `high`. Require findings ordered by severity with file references. The reviewer must not edit.
-4. Run the mechanical reuse-ledger check. Treat duplication and unused required symbols as blocking.
+4. Run the shared reuse-ledger evidence gate and apply the shared review classification.
 5. On a blocker, abort the merge and dispatch a fresh implementation worker into the retained worktree with the complete findings.
 6. On review pass, commit the merge and retain the worktree.
 7. Dispatch a fresh subagent explicitly using `$yukichi:qa`. It must operate the running application with the available browser or computer-use capability and gather evidence.

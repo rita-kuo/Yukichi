@@ -7,7 +7,7 @@ effort: high
 color: green
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 922b20120b8a -->
+<!-- Yukichi build: 388860589265 -->
 
 # Frontend and product design role
 
