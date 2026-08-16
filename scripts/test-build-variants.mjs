@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile, mkdir, unlink } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile, mkdir, unlink, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -27,6 +27,19 @@ async function withFixture(run) {
   }
 }
 
+async function withOutsideDirectory(root, run) {
+  const outside = await mkdtemp(path.join(os.tmpdir(), "yukichi-outside-"));
+  try {
+    await run(outside);
+  } finally {
+    await rm(outside, { recursive: true, force: true });
+  }
+}
+
+async function makeJunction(target, link) {
+  await symlink(target, link, "junction");
+}
+
 await withFixture(async (root) => {
   const { targets } = await renderVariants({ repoRoot: root });
 
@@ -39,6 +52,63 @@ await withFixture(async (root) => {
       generated: ["skills/example.md"],
     });
   }
+});
+
+await withFixture(async (root) => {
+  await renderVariants({ repoRoot: root });
+  const readme = path.join(root, "README.md");
+  await writeFile(readme, "unrelated repository file\n", "utf8");
+  await unlink(path.join(root, "src", "targets", "claude-code", "plugin", "skills", "example.md.tmpl"));
+  await writeFile(
+    path.join(root, ".yukichi-generated.json"),
+    `${JSON.stringify({ version: 1, target: "claude-code", generated: ["README.md"] }, null, 2)}\n`,
+    "utf8",
+  );
+
+  await assert.rejects(renderVariants({ repoRoot: root }), /not managed by claude-code/);
+  assert.equal(await readFile(readme, "utf8"), "unrelated repository file\n", "a syntactically valid but unmanaged inventory path must not be deleted");
+});
+
+await withFixture(async (root) => {
+  await renderVariants({ repoRoot: root });
+  await writeFixture(root, "src/targets/claude-code/plugin/skills/second.md.tmpl", "second\n");
+  await renderVariants({ repoRoot: root });
+  const first = path.join(root, "skills", "example.md");
+  const second = path.join(root, "skills", "second.md");
+  const firstContents = await readFile(first, "utf8");
+  await unlink(path.join(root, "src", "targets", "claude-code", "plugin", "skills", "example.md.tmpl"));
+  await unlink(path.join(root, "src", "targets", "claude-code", "plugin", "skills", "second.md.tmpl"));
+  await unlink(second);
+  await mkdir(second);
+
+  await assert.rejects(renderVariants({ repoRoot: root }), /Refusing to delete non-file/);
+  assert.equal(await readFile(first, "utf8"), firstContents, "all retired paths must pass preflight before any deletion");
+});
+
+await withFixture(async (root) => {
+  await withOutsideDirectory(root, async (outside) => {
+    await makeJunction(outside, path.join(root, "dist"));
+    await assert.rejects(renderVariants({ repoRoot: root }), /resolves outside/);
+    await assert.rejects(readFile(path.join(outside, "codex", "yukichi", "skills", "example.md"), "utf8"), { code: "ENOENT" });
+  });
+});
+
+await withFixture(async (root) => {
+  await withOutsideDirectory(root, async (outside) => {
+    await makeJunction(outside, path.join(root, "skills"));
+    await assert.rejects(renderVariants({ repoRoot: root }), /outside/);
+    await assert.rejects(readFile(path.join(outside, "example.md"), "utf8"), { code: "ENOENT" });
+  });
+});
+
+await withFixture(async (root) => {
+  await withOutsideDirectory(root, async (outside) => {
+    const externalTemplateDirectory = path.join(outside, "templates");
+    await mkdir(externalTemplateDirectory);
+    await writeFile(path.join(externalTemplateDirectory, "external.md.tmpl"), "external\n", "utf8");
+    await makeJunction(externalTemplateDirectory, path.join(root, "src", "targets", "claude-code", "plugin", "skills", "linked"));
+    await assert.rejects(renderVariants({ repoRoot: root }), /symbolic link|outside src/);
+  });
 });
 
 await withFixture(async (root) => {
