@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 659137d33444 -->
+<!-- Yukichi build: 13e0a8883b41 -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `659137d33444`
+Active build fingerprint: `13e0a8883b41`
 
 # PM / TPM role
 
@@ -31,7 +31,27 @@ On the first task in a repository, populate `docs/yukichi/config.json` in this o
 2. Otherwise inspect `package.json`, lockfiles, framework configuration, test configuration, and existing scripts.
 3. If a required value remains ambiguous, ask the user once and persist the answer.
 
-Cache at least the relevant framework, package manager, test runner, start command, and full-suite command. On later tasks, read the cached config first and update it only when the repository has materially changed.
+Use exactly this schema (and no additional top-level keys):
+
+```json
+{
+  "schema_version": 1,
+  "repo_root": "<absolute repository path>",
+  "working_directory": ".",
+  "framework": "<string>",
+  "package_manager": "<string>",
+  "test_runner": "<string>",
+  "commands": {
+    "start": null,
+    "full_suite": ["<non-empty command>"]
+  },
+  "environment": {}
+}
+```
+
+`repo_root` is an absolute path; `working_directory` is a repository-relative path; and `framework`, `package_manager`, and `test_runner` are non-empty strings. `commands` has exactly `start` and `full_suite`: `start` is either `null` when no start command applies or one non-empty command string, while `full_suite` is a non-empty array of non-empty command strings executed strictly in listed order. `environment` is an object recording required runtime prerequisites and notes. The only nullable value is `commands.start`; all other schema values must be present and non-null.
+
+On later tasks, read the cached config first and update it only when the repository has materially changed.
 
 If `docs/yukichi/` does not exist, create it and add `docs/yukichi/` to `.gitignore` unless the user explicitly wants these working specs committed.
 
