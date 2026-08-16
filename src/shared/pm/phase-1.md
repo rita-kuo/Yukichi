@@ -49,13 +49,18 @@ Treat an invocation argument or one-line task description as the seed and begin 
 Decompose the task into work units (WUs). Give every WU:
 
 - a type: `frontend`, `backend`, or `full-stack`;
-- one or more testable acceptance criteria (ACs);
+- one or more testable acceptance criteria (ACs), with an owner for every AC;
+- `Test commands (working directory: <repository-relative path>)` containing the exact commands to run in the stated directory;
 - `Files (expected scope)` as paths or glob patterns;
+- `Verification targets` naming the artifact, behavior, endpoint, UI, or effect to inspect;
+- deployment metadata;
 - an implementation plan;
 - UX notes for frontend and full-stack work;
 - edge cases;
 - manual test scenarios mapped to ACs;
 - `parallel-with` or `depends-on` relationships.
+
+For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
 
 Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
 
@@ -114,8 +119,12 @@ An empty ledger must still prove that a search happened.
 
 ### WU-1: <name>  [type: frontend|backend|full-stack]  [parallel-with: WU-2 | depends-on: WU-3]
 - Acceptance criteria
-  - AC-1: <observable outcome>
+  - AC-1 [owner: frontend|backend|integration]: <observable outcome>
+- Test commands (working directory: <repository-relative path>)
+  - `<exact command>`
 - Files (expected scope): <paths or globs>
+- Verification targets: <artifact or effect; for UI, numeric viewport widths and explicit state matrix>
+- Deployment: <metadata>
 - Implementation plan
   - Files: <file and responsibility>
   - Reuse ledger: `<symbol>` at <file:line> — use for <purpose>; do NOT reimplement
