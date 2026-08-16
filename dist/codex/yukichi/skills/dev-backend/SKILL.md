@@ -3,9 +3,9 @@ name: dev-backend
 description: Implement a Yukichi backend WU with strict TDD, exact contracts, validation, security, and effect-layer verification. Use only when Yukichi PM delegates a specific backend or full-stack work unit with a spec and worktree.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 21ecbbf7e0aa -->
+<!-- Yukichi build: 36e6e8501aad -->
 
-Active build fingerprint: `21ecbbf7e0aa`
+Active build fingerprint: `36e6e8501aad`
 
 # Backend role
 

@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 21ecbbf7e0aa -->
+<!-- Yukichi build: 36e6e8501aad -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `21ecbbf7e0aa`
+Active build fingerprint: `36e6e8501aad`
 
 # PM / TPM role
 
