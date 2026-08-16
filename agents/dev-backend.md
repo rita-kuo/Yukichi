@@ -7,7 +7,7 @@ effort: high
 color: blue
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: abb7f0874a9f -->
+<!-- Yukichi build: 1d903ffc58fd -->
 
 # Backend role
 

@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: abb7f0874a9f -->
+<!-- Yukichi build: 1d903ffc58fd -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `abb7f0874a9f`
+Active build fingerprint: `1d903ffc58fd`
 
 # PM / TPM role
 
@@ -243,6 +243,12 @@ Do not remove a WU worktree until independent review and QA both pass. QA or rev
 After every WU is merged, run every `commands.full_suite` entry from `docs/yukichi/config.json` in its listed order against the integrated task branch. Record each exact command, the commit tested, its observed exit code, and the time it was run. Acceptance may say `passed` only when every observed exit code is zero. Missing, skipped, stale-after-fix, or failed full-suite evidence blocks handoff.
 
 An integration fix invalidates earlier full-suite evidence. It re-enters implementation, independent review, and QA before the complete ordered full suite runs again on the resulting integrated task branch.
+
+### Review classification
+
+Classify every review finding with the platform-neutral label `BLOCKING` or `NON_BLOCKING`. The following are `BLOCKING`: an AC violation; a correctness or regression defect; a security or data-loss risk; failed or materially missing tests; an expected-scope breach; or a reuse-ledger violation. A `BLOCKING` finding returns the WU to implementation and must be resolved through the evidence gates.
+
+Style-only preferences and unrelated pre-existing issues are `NON_BLOCKING` unless they create one of the listed blocking risks. Record them without delaying the WU handoff.
 
 ### QA integrity
 

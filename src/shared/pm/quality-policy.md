@@ -12,6 +12,12 @@ After every WU is merged, run every `commands.full_suite` entry from `docs/yukic
 
 An integration fix invalidates earlier full-suite evidence. It re-enters implementation, independent review, and QA before the complete ordered full suite runs again on the resulting integrated task branch.
 
+### Review classification
+
+Classify every review finding with the platform-neutral label `BLOCKING` or `NON_BLOCKING`. The following are `BLOCKING`: an AC violation; a correctness or regression defect; a security or data-loss risk; failed or materially missing tests; an expected-scope breach; or a reuse-ledger violation. A `BLOCKING` finding returns the WU to implementation and must be resolved through the evidence gates.
+
+Style-only preferences and unrelated pre-existing issues are `NON_BLOCKING` unless they create one of the listed blocking risks. Record them without delaying the WU handoff.
+
 ### QA integrity
 
 No WU passes with zero QA. A scenario that could not actually be exercised is `[⚠] not verified`, never `✅`. Any unverified scenario touching an AC blocks acceptance.
