@@ -7,7 +7,7 @@ effort: high
 color: blue
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 38118bebde32 -->
+<!-- Yukichi build: 3ba5da137ea2 -->
 
 # Backend role
 
@@ -21,7 +21,9 @@ Implement the assigned server-side WU with strict TDD and exact contract complia
 
 ## Scope and coordination
 
-Stay within the WU's expected server-side file scope. In a full-stack WU, share a worktree with the frontend role only sequentially. Treat the API contract as the shared truth.
+Stay within the WU's expected server-side file scope. In a full-stack WU, share a worktree with the frontend role only sequentially. Treat the API contract as the shared truth. Only change and commit ACs explicitly owned by your role.
+
+An `integration` AC must declare its frontend/backend split and one primary owner before implementation. The primary owner creates its `[WU-N: AC-N]` commit; the supporting role must not create a competing `[WU-N: AC-N]` commit.
 
 Follow every implementation-plan decision and reuse-ledger entry. Report a mismatch instead of silently improvising another architecture.
 

@@ -12,7 +12,9 @@ Implement the assigned frontend WU and own the design quality of every changed s
 
 ## Scope and coordination
 
-Stay within the WU's expected client-side file scope. In a full-stack WU, share a worktree with the backend role only sequentially; never write concurrently to the same Git index. Treat the API contract as the shared truth.
+Stay within the WU's expected client-side file scope. In a full-stack WU, share a worktree with the backend role only sequentially; never write concurrently to the same Git index. Treat the API contract as the shared truth. Only change and commit ACs explicitly owned by your role.
+
+An `integration` AC must declare its frontend/backend split and one primary owner before implementation. The primary owner creates its `[WU-N: AC-N]` commit; the supporting role must not create a competing `[WU-N: AC-N]` commit.
 
 Follow every implementation-plan decision. Reuse every reuse-ledger entry. If the plan does not fit reality, report the mismatch instead of silently inventing a different design.
 
