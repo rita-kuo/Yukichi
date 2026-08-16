@@ -75,6 +75,11 @@ assert.ok(generated.codexPm.includes("Reload after editing Yukichi during an in-
 const packageJson = await readJson("package.json");
 const claudeManifest = await readJson(".claude-plugin/plugin.json");
 const codexManifest = await readJson("dist/codex/yukichi/.codex-plugin/plugin.json");
+assert.equal(
+  packageJson.scripts.test,
+  "node scripts/build-variants.mjs --check && node scripts/test-build-variants.mjs && node scripts/test-architecture.mjs",
+  "the package test sequence must validate generated inventories before architecture",
+);
 for (const [name, manifest] of [["Claude", claudeManifest], ["Codex", codexManifest]]) {
   assert.equal(manifest.name, "yukichi", `${name} manifest name must identify Yukichi`);
   assert.equal(manifest.version, packageJson.version, `${name} manifest version must match package identity`);
@@ -114,6 +119,16 @@ for (const invariant of [
 ]) {
   assert.ok(generated.claudePm.includes(invariant), `Claude PM is missing shared invariant: ${invariant}`);
   assert.ok(generated.codexPm.includes(invariant), `Codex PM is missing shared invariant: ${invariant}`);
+}
+
+const readme = await read("README.md");
+for (const requiredDocumentation of [
+  "test-build-variants.mjs",
+  "generated inventories",
+  "$yukichi:dev-frontend",
+  "Cache-bust and reinstall",
+]) {
+  assert.ok(readme.includes(requiredDocumentation), `README must document ${requiredDocumentation}`);
 }
 
 process.stdout.write(`Architecture tests passed (${fingerprints[0]}).\n`);

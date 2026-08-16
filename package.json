@@ -6,6 +6,6 @@
   "scripts": {
     "build": "node scripts/build-variants.mjs",
     "check": "node scripts/build-variants.mjs --check",
-    "test": "node scripts/build-variants.mjs --check && node scripts/test-architecture.mjs"
+    "test": "node scripts/build-variants.mjs --check && node scripts/test-build-variants.mjs && node scripts/test-architecture.mjs"
   }
 }

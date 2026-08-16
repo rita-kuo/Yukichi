@@ -15,9 +15,12 @@ src/adapters/claude-code/   Claude Code runtime bindings
 src/adapters/codex/         Codex runtime bindings
 src/targets/                platform templates and manifests
 scripts/build-variants.mjs  deterministic renderer
+scripts/test-build-variants.mjs  renderer and generated-inventory safety checks
 
 repository root             generated Claude Code plugin
 dist/codex/yukichi/         generated Codex plugin
+.yukichi-generated.json     generated-path inventory for the Claude target
+dist/codex/yukichi/.yukichi-generated.json  generated-path inventory for Codex
 ```
 
 Shared source defines what must happen: approval gates, WU and AC semantics, TDD, reuse, design quality, QA integrity, escalation, and acceptance. Adapters define how each host dispatches agents, reviews changes, operates the product, and reloads updates.
@@ -31,13 +34,14 @@ Requires Node.js 18 or newer.
 ```powershell
 node scripts/build-variants.mjs
 node scripts/build-variants.mjs --check
+node scripts/test-build-variants.mjs
 node scripts/test-architecture.mjs
 claude plugin validate .
 ```
 
-The build command renders both targets. `--check` fails when a committed output no longer matches its canonical source. The architecture test checks frontmatter placement, fingerprints, adapter separation, shared frontend-role identity, the Codex reload protocol, and manifest basics. Equivalent `npm run build`, `npm run check`, and `npm test` aliases are provided when npm is available.
+The build command renders both targets and writes a deterministic per-target generated inventory. `--check` fails when an inventory is missing or changed, a generated output is missing or changed, or an output retired from the prior inventory still exists. A normal build removes only retired paths recorded in that target's prior inventory after validating that each path resolves inside the target root; it preserves unrelated files. `test-build-variants.mjs` covers those renderer and path-safety cases. The architecture test checks every Claude and Codex role artifact, shared-role and STUCK embedding, fingerprints, adapter separation, generated inventories, Codex namespaced metadata, reload behavior, and manifest identity. Equivalent `npm run build`, `npm run check`, and `npm test` aliases are provided when npm is available.
 
-Before release, additionally run the official Codex Skill validator on every generated skill and the official Codex plugin validator on `dist/codex/yukichi/`.
+Before release, run `node scripts/build-variants.mjs`, `node scripts/build-variants.mjs --check`, `node scripts/test-build-variants.mjs`, and `node scripts/test-architecture.mjs`. Additionally run the official Codex Skill validator on every generated skill and the official Codex plugin validator on `dist/codex/yukichi/`.
 
 ## Add a shared rule
 
@@ -62,11 +66,11 @@ Example: a Codex task is using Yukichi to develop repo A, and the user asks to a
 4. In the same Codex task, read the newly generated Codex PM skill and every changed role skill directly from `dist/codex/yukichi/`.
 5. Compare fingerprints and report `Yukichi reloaded: <old> → <new>`.
 6. Apply rule B on subsequent turns. Stop and redispatch any running subagent materially affected by B.
-7. Cache-bust and reinstall the local Codex plugin so future tasks discover the update.
+7. Cache-bust and reinstall the local Codex plugin so future tasks discover the update. Start a new task to verify structural changes.
 
 This same-task reload works for prompt-only behavior because the task explicitly reads the new generated instructions. It is not a host-level hot reload. Changes to skill inventory, manifests, MCP servers, hooks, permissions, or tool dependencies require reinstalling and starting a new task.
 
-For an existing local Codex marketplace installation, use the built-in `$plugin-creator` update flow: stage the generated plugin at the marketplace's configured local source, apply its cachebuster helper, reinstall `yukichi@<marketplace>`, and use a new task to verify structural changes.
+For an existing local Codex marketplace installation, use the built-in `$plugin-creator` update flow: stage the generated plugin at the marketplace's configured local source, apply its cachebuster helper, reinstall `yukichi@<marketplace>`, and use a new task to verify structural changes. Codex role dispatches use namespaced skill references: `$yukichi:dev-frontend`, `$yukichi:dev-backend`, and `$yukichi:qa`.
 
 ## Components
 
