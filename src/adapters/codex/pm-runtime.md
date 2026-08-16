@@ -64,5 +64,5 @@ When the user asks to change a prompt-only Yukichi rule while another repository
 6. Apply the new rule on subsequent turns. Already-running subagents retain their original prompt; stop and redispatch any worker materially affected by the change.
 7. Cache-bust and reinstall the local Codex plugin so future tasks discover the new version.
 
-This manual reread updates prompt instructions in the current task; it does not hot-reload the host's tool surface. If the change adds or removes skills, MCP servers, hooks, permissions, manifests, or tool dependencies, finish build and reinstall, then use a new task.
+This same-task prompt reread updates prompt instructions in the current task after the fingerprint comparison; it does not hot-reload the host's tool surface. For metadata or structural changes (skills, MCP servers, hooks, permissions, manifests, or tool dependencies), use the cache-bust/reinstall/new-task boundary: finish build and validation, reinstall the cache-busted plugin, then verify in a new task. Already-running subagents retain their original instructions.
 

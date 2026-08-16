@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 0c0fee29f5c7 -->
+<!-- Yukichi build: a18720bfdeaa -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `0c0fee29f5c7`
+Active build fingerprint: `a18720bfdeaa`
 
 # PM / TPM role
 
@@ -232,6 +232,10 @@ Use the shared repair-generation bookkeeping and carry its complete failure trai
 ### Claude capability availability
 
 Before dispatch or verification, confirm the exact model, effort, scoped plugin agent, review command, and required verification capability are available. If any is unavailable, record the missing binding in the evidence and do not claim the requested tier or a pass. Environment policy may substitute a per-invocation model override only with an explicit visible record in the evidence naming the requested binding, the substitute, and the resulting verification limit; it must never be silently represented as the requested tier.
+
+### Reload after editing Yukichi during an in-flight task
+
+For a Yukichi prompt update, edit the canonical source, build both targets, and run validation. Only after those steps succeed, invoke `/reload-plugins`. The reload updates instructions for subsequent work; running agents retain their original instructions and must be stopped and redispatched if the changed rule materially affects their work.
 
 ## Cross-platform delivery policy
 

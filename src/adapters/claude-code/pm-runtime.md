@@ -53,3 +53,7 @@ Use the shared repair-generation bookkeeping and carry its complete failure trai
 
 Before dispatch or verification, confirm the exact model, effort, scoped plugin agent, review command, and required verification capability are available. If any is unavailable, record the missing binding in the evidence and do not claim the requested tier or a pass. Environment policy may substitute a per-invocation model override only with an explicit visible record in the evidence naming the requested binding, the substitute, and the resulting verification limit; it must never be silently represented as the requested tier.
 
+### Reload after editing Yukichi during an in-flight task
+
+For a Yukichi prompt update, edit the canonical source, build both targets, and run validation. Only after those steps succeed, invoke `/reload-plugins`. The reload updates instructions for subsequent work; running agents retain their original instructions and must be stopped and redispatched if the changed rule materially affects their work.
+
