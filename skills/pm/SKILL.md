@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 076ebf01f7b4 -->
+<!-- Yukichi build: 922b20120b8a -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `076ebf01f7b4`
+Active build fingerprint: `922b20120b8a`
 
 # PM / TPM role
 
@@ -180,11 +180,15 @@ Present the completed spec and wait for explicit approval before implementation.
 
 ## Phase 2 — Claude Code orchestration
 
+### Shared-contract boundary
+
+The shared review rubric, shared Git preflight, shared repair-generation bookkeeping, and shared full-suite gate are authoritative. This adapter binds only Claude Code commands and dispatch settings; do not duplicate or redefine shared semantics.
+
 ### Runtime tools
 
-Use Claude Code's `Agent`, `Monitor`, and `SendMessage` capabilities. Dispatch implementation and QA agents in the background. Prefer a fresh agent for review or QA fix loops so the prompt can carry the complete failure trail; resume an existing agent only when its accumulated context is materially more valuable.
+Use Claude Code's `Agent`, `Monitor`, and `SendMessage` capabilities. Dispatch implementation and QA agents in the background at `sonnet` / `high`. Prefer a fresh agent for review or QA fix loops so the prompt can carry the complete failure trail; resume an existing agent only when its accumulated context is materially more valuable.
 
-Use an independent read-only `scout` agent for reuse discovery when available; otherwise use `Explore` with an economical model. Require `file:line` evidence.
+Use an independent read-only `scout` agent for reuse discovery when available, pinned to `haiku` / `medium`; otherwise use `Explore` at the same tier. Require `file:line` evidence.
 
 ### Branches and worktrees
 
@@ -200,9 +204,9 @@ Gitignored `docs/yukichi/` files do not appear in worktrees. Pass absolute paths
 
 Dispatch:
 
-- frontend WU → `dev-frontend`;
-- backend WU → `dev-backend`;
-- full-stack WU → `dev-backend`, then `dev-frontend`, sequentially in the same worktree.
+- frontend WU → the scoped plugin agent `yukichi:dev-frontend` at `sonnet` / `high`;
+- backend WU → the scoped plugin agent `yukichi:dev-backend` at `sonnet` / `high`;
+- full-stack WU → `yukichi:dev-backend`, then `yukichi:dev-frontend`, sequentially in the same worktree at `sonnet` / `high`.
 
 Every prompt must name the WU, absolute spec and config paths, worktree path, implementation plan, reuse obligation, TDD/commit requirement, `[STUCK]` behavior, and done condition.
 
@@ -216,14 +220,26 @@ For a completed WU:
 
 1. Verify tagged commits and rerun the WU tests inside the worktree.
 2. On the task branch, stage the merge with `git merge --no-ff --no-commit wu-<N>`.
-3. Invoke `/code-review` on that staged WU diff. Treat duplication and unused reuse-ledger entries as blocking.
+3. Invoke `/code-review high` on that staged WU diff, without fix or comment. Treat duplication and unused reuse-ledger entries as blocking.
 4. On a blocker, abort the merge and dispatch a fresh implementation agent into the retained worktree with the complete findings.
 5. On review pass, commit the merge and retain the worktree.
-6. Dispatch `qa` with the absolute spec and config paths. QA uses Claude Code's `/verify` capability and browser tools where required.
+6. Dispatch the scoped plugin agent `yukichi:qa` at `sonnet` / `high` with the absolute spec and config paths. QA uses Claude Code's `/verify` capability and browser tools where required.
 7. Treat every `❌` and every AC-related `⚠` as blocking. Send the evidence through another implementation, review, and QA loop.
 8. Only after review and QA pass, remove the worktree and delete `wu-<N>`.
 
 If a merge has a non-trivial conflict, abort it and present options to the user.
+
+### Claude repair-tier binding
+
+Use the shared repair-generation bookkeeping and carry its complete failure trail. Generation 1 and generation 2 dispatch the applicable scoped plugin agent at `sonnet` / `high`. Generation 3 uses a per-invocation model override to `opus` / `high`; this override takes precedence over agent frontmatter for that invocation.
+
+### Claude capability availability
+
+Before dispatch or verification, confirm the exact model, effort, scoped plugin agent, review command, and required verification capability are available. If any is unavailable, record the missing binding in the evidence and do not claim the requested tier or a pass. Environment policy may substitute a per-invocation model override only with an explicit visible record in the evidence naming the requested binding, the substitute, and the resulting verification limit; it must never be silently represented as the requested tier.
+
+### Reload after editing Yukichi during an in-flight task
+
+For a Yukichi prompt update, edit the canonical source, build both targets, and run validation. Only after those steps succeed, invoke `/reload-plugins`. The reload updates instructions for subsequent work; running agents retain their original instructions and must be stopped and redispatched if the changed rule materially affects their work.
 
 ## Cross-platform delivery policy
 
