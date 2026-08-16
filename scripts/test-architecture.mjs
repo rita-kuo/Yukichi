@@ -87,13 +87,29 @@ for (const [name, manifest] of [["Claude", claudeManifest], ["Codex", codexManif
 assert.equal(codexManifest.skills, "./skills/");
 
 for (const [target, expected] of [
-  [".yukichi-generated.json", ["skills/pm/SKILL.md", "agents/dev-frontend.md", "agents/dev-backend.md", "agents/qa.md", "commands/start-task.md"]],
-  ["dist/codex/yukichi/.yukichi-generated.json", ["skills/pm/SKILL.md", "skills/dev-frontend/SKILL.md", "skills/dev-backend/SKILL.md", "skills/qa/SKILL.md"]],
+  [".yukichi-generated.json", [
+    ".claude-plugin/plugin.json",
+    "agents/dev-backend.md",
+    "agents/dev-frontend.md",
+    "agents/qa.md",
+    "commands/start-task.md",
+    "skills/pm/SKILL.md",
+  ]],
+  ["dist/codex/yukichi/.yukichi-generated.json", [
+    ".codex-plugin/plugin.json",
+    "skills/dev-backend/SKILL.md",
+    "skills/dev-backend/agents/openai.yaml",
+    "skills/dev-frontend/SKILL.md",
+    "skills/dev-frontend/agents/openai.yaml",
+    "skills/pm/SKILL.md",
+    "skills/pm/agents/openai.yaml",
+    "skills/qa/SKILL.md",
+    "skills/qa/agents/openai.yaml",
+  ]],
 ]) {
   const inventory = await readJson(target);
   assert.equal(inventory.version, 1, `${target} must use inventory schema version 1`);
-  assert.ok(Array.isArray(inventory.generated), `${target} must list generated paths`);
-  for (const output of expected) assert.ok(inventory.generated.includes(output), `${target} must own ${output}`);
+  assert.deepEqual(inventory.generated, expected, `${target} must list every template-derived generated path deterministically`);
 }
 
 for (const [metadataPath, skill] of [
