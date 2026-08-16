@@ -56,6 +56,16 @@ For a platform-neutral rule such as a new QA gate or frontend design requirement
 
 One feature issue should cover the shared contract, any adapter work, and cross-platform validation. Create a platform-only issue only when the host capability genuinely differs.
 
+## Reload Yukichi in Claude Code
+
+1. Edit the canonical files under `src/shared/`, `src/adapters/`, or `src/targets/`.
+2. Run `node scripts/build-variants.mjs` to build both the Claude Code and Codex targets.
+3. Run `node scripts/build-variants.mjs --check`, `node scripts/test-build-variants.mjs`, `node scripts/test-architecture.mjs`, and `claude plugin validate .`.
+4. Only after the build and validation commands succeed, invoke `/reload-plugins`.
+5. Use the reloaded instructions for subsequent work. Already-running agents retain their original instructions; stop and redispatch any agent materially affected by the change.
+
+`/reload-plugins` is an explicit reload after a successful build and validation. It is not automatic hot reload and does not replace instructions already loaded by running agents.
+
 ## Update Yukichi while developing another repository in Codex
 
 Example: a Codex task is using Yukichi to develop repo A, and the user asks to add prompt rule B to Yukichi.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile, mkdir, unlink, symlink } from "node:fs/promises";
+import { lstat, mkdtemp, readFile, rm, writeFile, mkdir, unlink, symlink } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -39,6 +39,34 @@ async function withOutsideDirectory(root, run) {
 async function makeJunction(target, link) {
   await symlink(target, link, "junction");
 }
+
+async function assertMissing(candidate, message) {
+  await assert.rejects(lstat(candidate), (error) => error.code === "ENOENT", message);
+}
+
+await withFixture(async (root) => {
+  const absentBeforeCheck = [
+    path.join(root, "skills"),
+    path.join(root, ".yukichi-generated.json"),
+    path.join(root, "dist"),
+    path.join(root, "dist", "codex"),
+    path.join(root, "dist", "codex", "yukichi"),
+    path.join(root, "dist", "codex", "yukichi", "skills"),
+    path.join(root, "dist", "codex", "yukichi", ".yukichi-generated.json"),
+  ];
+
+  for (const candidate of absentBeforeCheck) await assertMissing(candidate, `fixture precondition failed: ${candidate} must be absent`);
+  const result = await renderVariants({ repoRoot: root, checkOnly: true });
+  for (const relative of [
+    ".yukichi-generated.json",
+    "skills/example.md",
+    "dist/codex/yukichi/.yukichi-generated.json",
+    "dist/codex/yukichi/skills/example.md",
+  ]) {
+    assert.ok(result.mismatches.includes(relative.split("/").join(path.sep)), `--check must report absent generated path: ${relative}`);
+  }
+  for (const candidate of absentBeforeCheck) await assertMissing(candidate, `--check must not create absent path: ${candidate}`);
+});
 
 await withFixture(async (root) => {
   const { targets } = await renderVariants({ repoRoot: root });

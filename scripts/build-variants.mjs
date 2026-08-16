@@ -61,6 +61,24 @@ async function ensureDirectoryWithin(rootLexical, rootReal, directory, label) {
   return current;
 }
 
+async function inspectDirectoryWithin(rootLexical, rootReal, directory, label) {
+  if (!isWithin(rootLexical, directory, true)) throw new Error(`${label} escapes its root: ${directory}`);
+  let current = rootReal;
+  const relative = path.relative(rootLexical, directory);
+  for (const part of relative === "" ? [] : relative.split(path.sep)) {
+    const next = path.join(current, part);
+    try {
+      await fs.lstat(next);
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+    current = await assertRealPathWithin(rootReal, next, true, label);
+    if (!(await fs.stat(current)).isDirectory()) throw new Error(`${label} is not a directory: ${next}`);
+  }
+  return current;
+}
+
 export async function walkFiles(directory, sourceRootReal = null) {
   const directoryReal = await fs.realpath(directory);
   const rootReal = sourceRootReal ?? directoryReal;
@@ -166,8 +184,16 @@ export async function renderTarget(target, sourceRoot, sourceRootReal, fingerpri
   const generated = outputs.map(({ relative }) => relative);
   if (generated.includes(inventoryName)) throw new Error(`${target.name} template conflicts with generated inventory name`);
 
-  await ensureDirectoryWithin(target.repoRoot, repoRootReal, target.output, `Target root ${target.name}`);
-  const targetRootReal = await assertRealPathWithin(repoRootReal, target.output, true, `Target root ${target.name}`);
+  let targetRootReal;
+  if (checkOnly) {
+    targetRootReal = await inspectDirectoryWithin(target.repoRoot, repoRootReal, target.output, `Target root ${target.name}`);
+    if (targetRootReal === null) {
+      return [inventoryName, ...generated].map((relative) => path.relative(target.repoRoot, targetPath(target, relative, relative !== inventoryName)));
+    }
+  } else {
+    await ensureDirectoryWithin(target.repoRoot, repoRootReal, target.output, `Target root ${target.name}`);
+    targetRootReal = await assertRealPathWithin(repoRootReal, target.output, true, `Target root ${target.name}`);
+  }
   const priorGenerated = await readInventory(target, targetRootReal);
   const retired = (priorGenerated ?? []).filter((relative) => !generated.includes(relative));
   const expectedInventory = inventoryText(target, generated);
