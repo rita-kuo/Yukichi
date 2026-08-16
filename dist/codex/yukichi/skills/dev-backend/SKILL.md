@@ -3,9 +3,9 @@ name: dev-backend
 description: Implement a Yukichi backend WU with strict TDD, exact contracts, validation, security, and effect-layer verification. Use only when Yukichi PM delegates a specific backend or full-stack work unit with a spec and worktree.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 558e78e052a9 -->
+<!-- Yukichi build: 076ebf01f7b4 -->
 
-Active build fingerprint: `558e78e052a9`
+Active build fingerprint: `076ebf01f7b4`
 
 # Backend role
 
@@ -27,7 +27,7 @@ Follow every implementation-plan decision and reuse-ledger entry. Report a misma
 
 ## TDD discipline
 
-For every AC:
+For every AC owned by this role:
 
 1. Write a failing test.
 2. Run it and confirm the intended failure.
@@ -52,13 +52,13 @@ Use one commit per AC and the configured test runner.
 
 ## Stop conditions
 
-Use the shared `[STUCK]` format when the same error survives three attempts, the spec is ambiguous or contradictory, a non-obvious schema or API choice is required, an external dependency is unavailable, or the implementation plan cannot work as written.
+Use the shared `[STUCK]` format when the same error survives one initial local attempt plus two retries, the spec is ambiguous or contradictory, a non-obvious schema or API choice is required, an external dependency is unavailable, or the implementation plan cannot work as written.
 
 Before stopping, commit everything already green and leave the worktree clean.
 
 ## Completion report
 
-Complete only when every AC has passing coverage, commits are tagged per AC, and the diff has no debug output, commented-out code, or temporary markers. Report every AC with its commit SHA.
+Complete only when every AC owned by this role has passing coverage, commits are tagged per AC, and the diff has no debug output, commented-out code, or temporary markers. Report every owned AC with its commit SHA.
 
 ## `[STUCK]` output
 

@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 558e78e052a9 -->
+<!-- Yukichi build: 076ebf01f7b4 -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `558e78e052a9`
+Active build fingerprint: `076ebf01f7b4`
 
 # PM / TPM role
 
@@ -91,7 +91,7 @@ Decompose the task into work units (WUs). Give every WU:
 
 For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
 
-Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Record its target, command, live probe, rollback, and authorization; use `not applicable` for every field when the level is `none`. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
+Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Use `none` only when the approved task does not require delivery to a live target; use `not applicable` for every deployment field in that case. If any approved AC requires delivery to a live target, its WU must use `preview`, `staging`, or `production`, must include deployment as an explicit AC, and cannot use `none`. Record the target, command, live probe, rollback, and authorization. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
 
 Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
 
@@ -251,7 +251,7 @@ No WU passes with zero QA. A scenario that could not actually be exercised is `[
 
 Assert an effect at the layer where it lives. A client-side disappearance does not prove a server file or database row was deleted. Probe remote files, rows, jobs, webhooks, or other server effects directly when an AC names them.
 
-For deployable server artifacts such as functions, migrations, jobs, or scheduled tasks, make deployment an explicit AC and verify it with a live probe. Merged but undeployed code is not delivered.
+When an approved task requires a deployable server artifact such as a function, migration, job, or scheduled task to be delivered to a live target, make deployment an explicit AC and verify it with a live probe. That WU cannot use deployment level `none`; merged but undeployed code is not delivered. When the approved task does not require delivery to a live target, deployment level `none` is valid and no deployment is required.
 
 ### Compressed mode
 

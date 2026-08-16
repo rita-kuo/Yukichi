@@ -24,7 +24,7 @@ No WU passes with zero QA. A scenario that could not actually be exercised is `[
 
 Assert an effect at the layer where it lives. A client-side disappearance does not prove a server file or database row was deleted. Probe remote files, rows, jobs, webhooks, or other server effects directly when an AC names them.
 
-For deployable server artifacts such as functions, migrations, jobs, or scheduled tasks, make deployment an explicit AC and verify it with a live probe. Merged but undeployed code is not delivered.
+When an approved task requires a deployable server artifact such as a function, migration, job, or scheduled task to be delivered to a live target, make deployment an explicit AC and verify it with a live probe. That WU cannot use deployment level `none`; merged but undeployed code is not delivered. When the approved task does not require delivery to a live target, deployment level `none` is valid and no deployment is required.
 
 ### Compressed mode
 
@@ -75,4 +75,3 @@ options:
 ```
 
 Before stopping, implementation roles commit everything already green and leave their worktree clean. Surface genuine user decisions in Traditional Chinese while preserving code, paths, commands, and identifiers in English.
-

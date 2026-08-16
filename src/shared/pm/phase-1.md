@@ -68,7 +68,7 @@ Decompose the task into work units (WUs). Give every WU:
 
 For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
 
-Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Record its target, command, live probe, rollback, and authorization; use `not applicable` for every field when the level is `none`. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
+Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Use `none` only when the approved task does not require delivery to a live target; use `not applicable` for every deployment field in that case. If any approved AC requires delivery to a live target, its WU must use `preview`, `staging`, or `production`, must include deployment as an explicit AC, and cannot use `none`. Record the target, command, live probe, rollback, and authorization. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
 
 Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
 
@@ -154,4 +154,3 @@ Omit sections that do not apply.
 ### User approval gate
 
 Present the completed spec and wait for explicit approval before implementation. Apply requested edits and ask for approval again. Never interpret silence or continued discussion as approval.
-
