@@ -8,9 +8,35 @@ On the first task in a repository, populate `docs/yukichi/config.json` in this o
 2. Otherwise inspect `package.json`, lockfiles, framework configuration, test configuration, and existing scripts.
 3. If a required value remains ambiguous, ask the user once and persist the answer.
 
-Cache at least the relevant framework, package manager, test runner, start command, and full-suite command. On later tasks, read the cached config first and update it only when the repository has materially changed.
+Use exactly this schema (and no additional top-level keys):
+
+```json
+{
+  "schema_version": 1,
+  "repo_root": "<absolute repository path>",
+  "working_directory": ".",
+  "framework": "<string>",
+  "package_manager": "<string>",
+  "test_runner": "<string>",
+  "commands": {
+    "start": null,
+    "full_suite": ["<non-empty command>"]
+  },
+  "environment": {}
+}
+```
+
+`repo_root` is an absolute path; `working_directory` is a repository-relative path; and `framework`, `package_manager`, and `test_runner` are non-empty strings. `commands` has exactly `start` and `full_suite`: `start` is either `null` when no start command applies or one non-empty command string, while `full_suite` is a non-empty array of non-empty command strings executed strictly in listed order. `environment` is an object recording required runtime prerequisites and notes. The only nullable value is `commands.start`; all other schema values must be present and non-null.
+
+On later tasks, read the cached config first and update it only when the repository has materially changed.
 
 If `docs/yukichi/` does not exist, create it and add `docs/yukichi/` to `.gitignore` unless the user explicitly wants these working specs committed.
+
+### Git preflight
+
+Before mutations, record the repository root, current `HEAD`, selected base commit or branch, dirty state, and existing task/WU branches and worktrees. Confirm that the selected base is the intended commit for the task before creating a branch or worktree.
+
+Never discard unrelated changes. Do not guess through a branch/worktree collision or silently continue from the wrong commit: stop, report the recorded state, and ask for a decision when either occurs.
 
 ### Clarify requirements
 
@@ -29,13 +55,20 @@ Treat an invocation argument or one-line task description as the seed and begin 
 Decompose the task into work units (WUs). Give every WU:
 
 - a type: `frontend`, `backend`, or `full-stack`;
-- one or more testable acceptance criteria (ACs);
+- one or more testable acceptance criteria (ACs), with an owner for every AC;
+- `Test commands (working directory: <repository-relative path>)` containing the exact commands to run in the stated directory;
 - `Files (expected scope)` as paths or glob patterns;
+- `Verification targets` naming the artifact, behavior, endpoint, UI, or effect to inspect;
+- deployment metadata;
 - an implementation plan;
 - UX notes for frontend and full-stack work;
 - edge cases;
 - manual test scenarios mapped to ACs;
 - `parallel-with` or `depends-on` relationships.
+
+For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
+
+Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Use `none` only when the approved task does not require delivery to a live target; use `not applicable` for every deployment field in that case. If any approved AC requires delivery to a live target, its WU must use `preview`, `staging`, or `production`, must include deployment as an explicit AC, and cannot use `none`. Record the target, command, live probe, rollback, and authorization. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
 
 Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
 
@@ -94,8 +127,12 @@ An empty ledger must still prove that a search happened.
 
 ### WU-1: <name>  [type: frontend|backend|full-stack]  [parallel-with: WU-2 | depends-on: WU-3]
 - Acceptance criteria
-  - AC-1: <observable outcome>
+  - AC-1 [owner: frontend|backend|integration]: <observable outcome>
+- Test commands (working directory: <repository-relative path>)
+  - `<exact command>`
 - Files (expected scope): <paths or globs>
+- Verification targets: <artifact or effect; for UI, numeric viewport widths and explicit state matrix>
+- Deployment: <none|preview|staging|production; target, command, live probe, rollback, authorization>
 - Implementation plan
   - Files: <file and responsibility>
   - Reuse ledger: `<symbol>` at <file:line> — use for <purpose>; do NOT reimplement
@@ -117,4 +154,3 @@ Omit sections that do not apply.
 ### User approval gate
 
 Present the completed spec and wait for explicit approval before implementation. Apply requested edits and ask for approval again. Never interpret silence or continued discussion as approval.
-

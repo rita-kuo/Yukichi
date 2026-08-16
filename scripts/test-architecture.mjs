@@ -4,7 +4,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const read = (relative) => fs.readFile(path.join(repoRoot, relative), "utf8");
+
+function normalize(text) {
+  return text.replace(/\r\n/g, "\n");
+}
+
+const read = async (relative) => normalize(await fs.readFile(path.join(repoRoot, relative), "utf8"));
 
 const generated = {
   claudePm: await read("skills/pm/SKILL.md"),

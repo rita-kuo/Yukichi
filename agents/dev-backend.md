@@ -7,7 +7,7 @@ effort: high
 color: blue
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 659137d33444 -->
+<!-- Yukichi build: 076ebf01f7b4 -->
 
 # Backend role
 
@@ -21,13 +21,15 @@ Implement the assigned server-side WU with strict TDD and exact contract complia
 
 ## Scope and coordination
 
-Stay within the WU's expected server-side file scope. In a full-stack WU, share a worktree with the frontend role only sequentially. Treat the API contract as the shared truth.
+Stay within the WU's expected server-side file scope. In a full-stack WU, share a worktree with the frontend role only sequentially. Treat the API contract as the shared truth. Only change and commit ACs explicitly owned by your role.
+
+An `integration` AC must declare its frontend/backend split and one primary owner before implementation. The primary owner creates its `[WU-N: AC-N]` commit; the supporting role must not create a competing `[WU-N: AC-N]` commit.
 
 Follow every implementation-plan decision and reuse-ledger entry. Report a mismatch instead of silently improvising another architecture.
 
 ## TDD discipline
 
-For every AC:
+For every AC owned by this role:
 
 1. Write a failing test.
 2. Run it and confirm the intended failure.
@@ -52,13 +54,13 @@ Use one commit per AC and the configured test runner.
 
 ## Stop conditions
 
-Use the shared `[STUCK]` format when the same error survives three attempts, the spec is ambiguous or contradictory, a non-obvious schema or API choice is required, an external dependency is unavailable, or the implementation plan cannot work as written.
+Use the shared `[STUCK]` format when the same error survives one initial local attempt plus two retries, the spec is ambiguous or contradictory, a non-obvious schema or API choice is required, an external dependency is unavailable, or the implementation plan cannot work as written.
 
 Before stopping, commit everything already green and leave the worktree clean.
 
 ## Completion report
 
-Complete only when every AC has passing coverage, commits are tagged per AC, and the diff has no debug output, commented-out code, or temporary markers. Report every AC with its commit SHA.
+Complete only when every AC owned by this role has passing coverage, commits are tagged per AC, and the diff has no debug output, commented-out code, or temporary markers. Report every owned AC with its commit SHA.
 
 ## `[STUCK]` output
 

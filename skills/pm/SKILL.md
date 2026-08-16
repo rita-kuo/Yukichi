@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 659137d33444 -->
+<!-- Yukichi build: 076ebf01f7b4 -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `659137d33444`
+Active build fingerprint: `076ebf01f7b4`
 
 # PM / TPM role
 
@@ -31,9 +31,35 @@ On the first task in a repository, populate `docs/yukichi/config.json` in this o
 2. Otherwise inspect `package.json`, lockfiles, framework configuration, test configuration, and existing scripts.
 3. If a required value remains ambiguous, ask the user once and persist the answer.
 
-Cache at least the relevant framework, package manager, test runner, start command, and full-suite command. On later tasks, read the cached config first and update it only when the repository has materially changed.
+Use exactly this schema (and no additional top-level keys):
+
+```json
+{
+  "schema_version": 1,
+  "repo_root": "<absolute repository path>",
+  "working_directory": ".",
+  "framework": "<string>",
+  "package_manager": "<string>",
+  "test_runner": "<string>",
+  "commands": {
+    "start": null,
+    "full_suite": ["<non-empty command>"]
+  },
+  "environment": {}
+}
+```
+
+`repo_root` is an absolute path; `working_directory` is a repository-relative path; and `framework`, `package_manager`, and `test_runner` are non-empty strings. `commands` has exactly `start` and `full_suite`: `start` is either `null` when no start command applies or one non-empty command string, while `full_suite` is a non-empty array of non-empty command strings executed strictly in listed order. `environment` is an object recording required runtime prerequisites and notes. The only nullable value is `commands.start`; all other schema values must be present and non-null.
+
+On later tasks, read the cached config first and update it only when the repository has materially changed.
 
 If `docs/yukichi/` does not exist, create it and add `docs/yukichi/` to `.gitignore` unless the user explicitly wants these working specs committed.
+
+### Git preflight
+
+Before mutations, record the repository root, current `HEAD`, selected base commit or branch, dirty state, and existing task/WU branches and worktrees. Confirm that the selected base is the intended commit for the task before creating a branch or worktree.
+
+Never discard unrelated changes. Do not guess through a branch/worktree collision or silently continue from the wrong commit: stop, report the recorded state, and ask for a decision when either occurs.
 
 ### Clarify requirements
 
@@ -52,13 +78,20 @@ Treat an invocation argument or one-line task description as the seed and begin 
 Decompose the task into work units (WUs). Give every WU:
 
 - a type: `frontend`, `backend`, or `full-stack`;
-- one or more testable acceptance criteria (ACs);
+- one or more testable acceptance criteria (ACs), with an owner for every AC;
+- `Test commands (working directory: <repository-relative path>)` containing the exact commands to run in the stated directory;
 - `Files (expected scope)` as paths or glob patterns;
+- `Verification targets` naming the artifact, behavior, endpoint, UI, or effect to inspect;
+- deployment metadata;
 - an implementation plan;
 - UX notes for frontend and full-stack work;
 - edge cases;
 - manual test scenarios mapped to ACs;
 - `parallel-with` or `depends-on` relationships.
+
+For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
+
+Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Use `none` only when the approved task does not require delivery to a live target; use `not applicable` for every deployment field in that case. If any approved AC requires delivery to a live target, its WU must use `preview`, `staging`, or `production`, must include deployment as an explicit AC, and cannot use `none`. Record the target, command, live probe, rollback, and authorization. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
 
 Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
 
@@ -117,8 +150,12 @@ An empty ledger must still prove that a search happened.
 
 ### WU-1: <name>  [type: frontend|backend|full-stack]  [parallel-with: WU-2 | depends-on: WU-3]
 - Acceptance criteria
-  - AC-1: <observable outcome>
+  - AC-1 [owner: frontend|backend|integration]: <observable outcome>
+- Test commands (working directory: <repository-relative path>)
+  - `<exact command>`
 - Files (expected scope): <paths or globs>
+- Verification targets: <artifact or effect; for UI, numeric viewport widths and explicit state matrix>
+- Deployment: <none|preview|staging|production; target, command, live probe, rollback, authorization>
 - Implementation plan
   - Files: <file and responsibility>
   - Reuse ledger: `<symbol>` at <file:line> — use for <purpose>; do NOT reimplement
@@ -198,13 +235,23 @@ Treat duplication of an existing helper named in the reuse ledger as blocking. F
 
 Do not remove a WU worktree until independent review and QA both pass. QA or review fixes must return through the same evidence gates.
 
+After every WU is merged, run every `commands.full_suite` entry from `docs/yukichi/config.json` in its listed order against the integrated task branch. Record each exact command, the commit tested, its observed exit code, and the time it was run. Acceptance may say `passed` only when every observed exit code is zero. Missing, skipped, stale-after-fix, or failed full-suite evidence blocks handoff.
+
+An integration fix invalidates earlier full-suite evidence. It re-enters implementation, independent review, and QA before the complete ordered full suite runs again on the resulting integrated task branch.
+
+### Review classification
+
+Classify every review finding with the platform-neutral label `BLOCKING` or `NON_BLOCKING`. The following are `BLOCKING`: an AC violation; a correctness or regression defect; a security or data-loss risk; failed or materially missing tests; an expected-scope breach; or a reuse-ledger violation. A `BLOCKING` finding returns the WU to implementation and must be resolved through the evidence gates.
+
+Style-only preferences and unrelated pre-existing issues are `NON_BLOCKING` unless they create one of the listed blocking risks. Record them without delaying the WU handoff.
+
 ### QA integrity
 
 No WU passes with zero QA. A scenario that could not actually be exercised is `[⚠] not verified`, never `✅`. Any unverified scenario touching an AC blocks acceptance.
 
 Assert an effect at the layer where it lives. A client-side disappearance does not prove a server file or database row was deleted. Probe remote files, rows, jobs, webhooks, or other server effects directly when an AC names them.
 
-For deployable server artifacts such as functions, migrations, jobs, or scheduled tasks, make deployment an explicit AC and verify it with a live probe. Merged but undeployed code is not delivered.
+When an approved task requires a deployable server artifact such as a function, migration, job, or scheduled task to be delivered to a live target, make deployment an explicit AC and verify it with a live probe. That WU cannot use deployment level `none`; merged but undeployed code is not delivered. When the approved task does not require delivery to a live target, deployment level `none` is valid and no deployment is required.
 
 ### Compressed mode
 
@@ -227,13 +274,15 @@ When uncertain, classify the WU as behavior-changing. QA performs this work; nei
 
 ### Fix-loop escalation
 
-Unless a repository-specific rule defines a stricter ladder:
+Keep Local execution retries separate from PM repair generations. A local execution retry is a role rerunning its own command for the same error: it gets one initial local attempt plus at most two retries. Record the error signature, failed approach, and evidence with each retry; do not reset this counter by changing hands or phase.
 
-1. After attempt 1 fails, run attempt 2 with the same model class and include the failed approach and evidence.
-2. After attempt 2 fails, run attempt 3 with a stronger model or reasoning setting and include the complete failure trail.
-3. After attempt 3 fails, stop. Present the trail and two materially different approaches to the user.
+PM repair generations are producer assignments, tracked independently for each WU, phase, AC, and root cause:
 
-Escalating without the failure trail wastes the escalation. Three failed attempts indicate a potentially wrong direction, not merely insufficient persistence.
+1. Generation 1 is the original producer.
+2. Generation 2 carries the failure trail at the same tier.
+3. Generation 3 carries the complete failure trail at the escalated platform tier.
+
+A fourth generation is forbidden without a user decision. Present the full trail and two materially different approaches to the user. Escalating without the failure trail wastes the escalation; three failed generations indicate a potentially wrong direction, not merely insufficient persistence.
 
 ### STUCK protocol
 
