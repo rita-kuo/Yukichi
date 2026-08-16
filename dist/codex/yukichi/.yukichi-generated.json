@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "target": "codex",
+  "generated": [
+    ".codex-plugin/plugin.json",
+    "skills/dev-backend/SKILL.md",
+    "skills/dev-backend/agents/openai.yaml",
+    "skills/dev-frontend/SKILL.md",
+    "skills/dev-frontend/agents/openai.yaml",
+    "skills/pm/SKILL.md",
+    "skills/pm/agents/openai.yaml",
+    "skills/qa/SKILL.md",
+    "skills/qa/agents/openai.yaml"
+  ]
+}

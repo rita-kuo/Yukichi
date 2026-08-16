@@ -4,24 +4,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(scriptDir, "..");
-const sourceRoot = path.join(repoRoot, "src");
-const checkOnly = process.argv.includes("--check");
+const defaultRepoRoot = path.resolve(scriptDir, "..");
+const inventoryName = ".yukichi-generated.json";
 
-const targets = [
-  {
-    name: "claude-code",
-    templates: path.join(sourceRoot, "targets", "claude-code", "plugin"),
-    output: repoRoot,
-  },
-  {
-    name: "codex",
-    templates: path.join(sourceRoot, "targets", "codex", "plugin"),
-    output: path.join(repoRoot, "dist", "codex", "yukichi"),
-  },
-];
-
-async function walkFiles(directory) {
+export async function walkFiles(directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true });
   const files = [];
 
@@ -41,7 +27,56 @@ function normalize(text) {
   return text.replace(/\r\n/g, "\n");
 }
 
-async function buildFingerprint() {
+function isWithin(root, candidate, allowRoot = false) {
+  const relative = path.relative(root, candidate);
+  return (allowRoot && relative === "") || (relative !== "" && !relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative));
+}
+
+function ownedPath(relative) {
+  if (
+    typeof relative !== "string" ||
+    relative.length === 0 ||
+    relative.includes("\\") ||
+    path.posix.isAbsolute(relative) ||
+    path.win32.isAbsolute(relative) ||
+    path.posix.normalize(relative) !== relative ||
+    relative.split("/").some((part) => part === "" || part === "." || part === "..")
+  ) {
+    throw new Error(`Invalid generated inventory path: ${JSON.stringify(relative)}`);
+  }
+  return relative;
+}
+
+function outputPath(target, relative) {
+  const safeRelative = ownedPath(relative);
+  const absolute = path.resolve(target.output, ...safeRelative.split("/"));
+  if (!isWithin(target.output, absolute)) {
+    throw new Error(`Generated inventory path escapes ${target.name}: ${safeRelative}`);
+  }
+  return absolute;
+}
+
+async function assertRealPathWithin(root, candidate, allowRoot = false) {
+  const resolved = await fs.realpath(candidate);
+  if (!isWithin(root, resolved, allowRoot)) {
+    throw new Error(`Generated path resolves outside ${root}: ${candidate}`);
+  }
+  return resolved;
+}
+
+async function existingOwnedPath(target, targetRootReal, relative) {
+  const output = outputPath(target, relative);
+  try {
+    await fs.lstat(output);
+  } catch (error) {
+    if (error.code === "ENOENT") return { output, exists: false };
+    throw error;
+  }
+  await assertRealPathWithin(targetRootReal, output);
+  return { output, exists: true };
+}
+
+async function buildFingerprint(sourceRoot) {
   const hash = createHash("sha256");
   const files = await walkFiles(sourceRoot);
 
@@ -56,7 +91,7 @@ async function buildFingerprint() {
   return hash.digest("hex").slice(0, 12);
 }
 
-async function renderText(text, fingerprint, stack = []) {
+async function renderText(text, sourceRoot, fingerprint, stack = []) {
   let rendered = normalize(text).replaceAll("{{BUILD_FINGERPRINT}}", fingerprint);
   const includePattern = /\{\{\s*include\s+"([^"]+)"\s*\}\}/;
 
@@ -74,7 +109,7 @@ async function renderText(text, fingerprint, stack = []) {
     }
 
     const includeText = await fs.readFile(includePath, "utf8");
-    const replacement = (await renderText(includeText, fingerprint, [...stack, includePath])).trimEnd();
+    const replacement = (await renderText(includeText, sourceRoot, fingerprint, [...stack, includePath])).trimEnd();
     rendered = `${rendered.slice(0, match.index)}${replacement}${rendered.slice(match.index + match[0].length)}`;
   }
 
@@ -85,53 +120,165 @@ async function renderText(text, fingerprint, stack = []) {
   return `${rendered.trimEnd()}\n`;
 }
 
-function outputName(relativeTemplate) {
+export function outputName(relativeTemplate) {
   return relativeTemplate.endsWith(".tmpl")
     ? relativeTemplate.slice(0, -".tmpl".length)
     : relativeTemplate;
 }
 
-async function renderTarget(target, fingerprint) {
-  const templates = await walkFiles(target.templates);
-  const mismatches = [];
+function inventoryText(target, generated) {
+  return `${JSON.stringify({ version: 1, target: target.name, generated }, null, 2)}\n`;
+}
 
-  for (const template of templates) {
-    const relativeTemplate = path.relative(target.templates, template);
-    const output = path.join(target.output, outputName(relativeTemplate));
-    const rendered = await renderText(await fs.readFile(template, "utf8"), fingerprint, [template]);
+async function readInventory(target, targetRootReal) {
+  const inventory = await existingOwnedPath(target, targetRootReal, inventoryName);
+  if (!inventory.exists) return null;
 
-    if (checkOnly) {
-      let current = null;
-      try {
-        current = normalize(await fs.readFile(output, "utf8"));
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
-      if (current !== rendered) mismatches.push(path.relative(repoRoot, output));
-      continue;
-    }
-
-    await fs.mkdir(path.dirname(output), { recursive: true });
-    await fs.writeFile(output, rendered, "utf8");
+  let parsed;
+  try {
+    parsed = JSON.parse(await fs.readFile(inventory.output, "utf8"));
+  } catch (error) {
+    throw new Error(`Invalid generated inventory for ${target.name}: ${error.message}`);
   }
 
-  return mismatches;
+  if (
+    !parsed ||
+    parsed.version !== 1 ||
+    parsed.target !== target.name ||
+    !Array.isArray(parsed.generated) ||
+    parsed.generated.some((entry) => typeof entry !== "string")
+  ) {
+    throw new Error(`Invalid generated inventory for ${target.name}`);
+  }
+
+  const generated = parsed.generated.map(ownedPath);
+  if (new Set(generated).size !== generated.length || generated.join("\n") !== [...generated].sort().join("\n")) {
+    throw new Error(`Invalid generated inventory for ${target.name}`);
+  }
+  return generated;
 }
 
-const fingerprint = await buildFingerprint();
-const mismatches = [];
-
-for (const target of targets) {
-  mismatches.push(...(await renderTarget(target, fingerprint)));
+async function writeOwnedFile(target, targetRootReal, relative, contents) {
+  const output = outputPath(target, relative);
+  await fs.mkdir(path.dirname(output), { recursive: true });
+  await assertRealPathWithin(targetRootReal, path.dirname(output), true);
+  const existing = await existingOwnedPath(target, targetRootReal, relative);
+  await fs.writeFile(existing.output, contents, "utf8");
 }
 
-if (checkOnly && mismatches.length > 0) {
-  process.stderr.write("Generated outputs are stale:\n");
-  for (const file of mismatches) process.stderr.write(`- ${file}\n`);
-  process.exitCode = 1;
-} else if (checkOnly) {
-  process.stdout.write(`Generated outputs are current (${fingerprint}).\n`);
-} else {
-  process.stdout.write(`Built Claude Code and Codex variants (${fingerprint}).\n`);
+async function deleteRetiredFile(target, targetRootReal, relative) {
+  const existing = await existingOwnedPath(target, targetRootReal, relative);
+  if (!existing.exists) return;
+  const metadata = await fs.lstat(existing.output);
+  if (!metadata.isFile()) {
+    throw new Error(`Refusing to delete non-file generated path: ${relative}`);
+  }
+  await fs.unlink(existing.output);
 }
 
+export async function renderTarget(target, sourceRoot, fingerprint, checkOnly) {
+  const templates = await walkFiles(target.templates);
+  const generated = templates
+    .map((template) => outputName(path.relative(target.templates, template)).split(path.sep).join("/"))
+    .sort();
+
+  if (generated.includes(inventoryName)) {
+    throw new Error(`${target.name} template conflicts with generated inventory name`);
+  }
+
+  const targetExists = await fs.access(target.output).then(() => true, (error) => {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  });
+  if (!targetExists && checkOnly) {
+    return [path.relative(target.repoRoot, path.join(target.output, inventoryName)), ...generated.map((relative) => path.relative(target.repoRoot, outputPath(target, relative)))];
+  }
+
+  if (!targetExists) await fs.mkdir(target.output, { recursive: true });
+  const targetRootReal = await fs.realpath(target.output);
+  const priorGenerated = await readInventory(target, targetRootReal);
+  const expectedInventory = inventoryText(target, generated);
+  const mismatches = [];
+  const retired = (priorGenerated ?? []).filter((relative) => !generated.includes(relative));
+
+  if (checkOnly) {
+    const inventory = await existingOwnedPath(target, targetRootReal, inventoryName);
+    const currentInventory = inventory.exists ? normalize(await fs.readFile(inventory.output, "utf8")) : null;
+    if (currentInventory !== expectedInventory) mismatches.push(path.relative(target.repoRoot, inventory.output));
+
+    for (const [index, template] of templates.entries()) {
+      const relative = generated[index];
+      const output = await existingOwnedPath(target, targetRootReal, relative);
+      const current = output.exists ? normalize(await fs.readFile(output.output, "utf8")) : null;
+      const rendered = await renderText(await fs.readFile(template, "utf8"), sourceRoot, fingerprint, [template]);
+      if (current !== rendered) mismatches.push(path.relative(target.repoRoot, output.output));
+    }
+    for (const relative of retired) {
+      const output = await existingOwnedPath(target, targetRootReal, relative);
+      if (output.exists) mismatches.push(path.relative(target.repoRoot, output.output));
+    }
+    return mismatches;
+  }
+
+  for (const relative of retired) await existingOwnedPath(target, targetRootReal, relative);
+  for (const relative of retired) await deleteRetiredFile(target, targetRootReal, relative);
+
+  for (const [index, template] of templates.entries()) {
+    const rendered = await renderText(await fs.readFile(template, "utf8"), sourceRoot, fingerprint, [template]);
+    await writeOwnedFile(target, targetRootReal, generated[index], rendered);
+  }
+  await writeOwnedFile(target, targetRootReal, inventoryName, expectedInventory);
+  return [];
+}
+
+export async function renderVariants({ repoRoot = defaultRepoRoot, checkOnly = false } = {}) {
+  const absoluteRepoRoot = path.resolve(repoRoot);
+  const repoRootReal = await fs.realpath(absoluteRepoRoot);
+  const sourceRoot = path.join(absoluteRepoRoot, "src");
+  const targets = [
+    {
+      name: "claude-code",
+      templates: path.join(sourceRoot, "targets", "claude-code", "plugin"),
+      output: absoluteRepoRoot,
+      repoRoot: absoluteRepoRoot,
+    },
+    {
+      name: "codex",
+      templates: path.join(sourceRoot, "targets", "codex", "plugin"),
+      output: path.join(absoluteRepoRoot, "dist", "codex", "yukichi"),
+      repoRoot: absoluteRepoRoot,
+    },
+  ];
+
+  for (const target of targets) {
+    if (!isWithin(absoluteRepoRoot, target.output, true)) {
+      throw new Error(`Target output escapes repository root: ${target.name}`);
+    }
+  }
+
+  const fingerprint = await buildFingerprint(sourceRoot);
+  const mismatches = [];
+  for (const target of targets) {
+    mismatches.push(...(await renderTarget(target, sourceRoot, fingerprint, checkOnly)));
+  }
+  return { fingerprint, mismatches, targets, repoRoot: repoRootReal };
+}
+
+async function main() {
+  const checkOnly = process.argv.includes("--check");
+  const { fingerprint, mismatches } = await renderVariants({ checkOnly });
+
+  if (checkOnly && mismatches.length > 0) {
+    process.stderr.write("Generated outputs are stale:\n");
+    for (const file of mismatches) process.stderr.write(`- ${file}\n`);
+    process.exitCode = 1;
+  } else if (checkOnly) {
+    process.stdout.write(`Generated outputs are current (${fingerprint}).\n`);
+  } else {
+    process.stdout.write(`Built Claude Code and Codex variants (${fingerprint}).\n`);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}
