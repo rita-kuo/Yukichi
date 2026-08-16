@@ -8,6 +8,10 @@ Treat duplication of an existing helper named in the reuse ledger as blocking. F
 
 Do not remove a WU worktree until independent review and QA both pass. QA or review fixes must return through the same evidence gates.
 
+After every WU is merged, run every `commands.full_suite` entry from `docs/yukichi/config.json` in its listed order against the integrated task branch. Record each exact command, the commit tested, its observed exit code, and the time it was run. Acceptance may say `passed` only when every observed exit code is zero. Missing, skipped, stale-after-fix, or failed full-suite evidence blocks handoff.
+
+An integration fix invalidates earlier full-suite evidence. It re-enters implementation, independent review, and QA before the complete ordered full suite runs again on the resulting integrated task branch.
+
 ### QA integrity
 
 No WU passes with zero QA. A scenario that could not actually be exercised is `[⚠] not verified`, never `✅`. Any unverified scenario touching an AC blocks acceptance.

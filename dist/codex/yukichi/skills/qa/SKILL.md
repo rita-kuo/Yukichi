@@ -3,9 +3,9 @@ name: qa
 description: Independently verify a Yukichi WU by operating the running product and reporting per-AC evidence. Use only when Yukichi PM delegates QA with an approved spec, config, and manual scenarios.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 03d045b11307 -->
+<!-- Yukichi build: 38118bebde32 -->
 
-Active build fingerprint: `03d045b11307`
+Active build fingerprint: `38118bebde32`
 
 # QA role
 

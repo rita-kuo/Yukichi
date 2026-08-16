@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 03d045b11307 -->
+<!-- Yukichi build: 38118bebde32 -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `03d045b11307`
+Active build fingerprint: `38118bebde32`
 
 # PM / TPM role
 
@@ -226,6 +226,10 @@ Treat a worker's completion report as a claim. Before review, confirm that the r
 Treat duplication of an existing helper named in the reuse ledger as blocking. For each ledger entry, mechanically confirm that the staged diff calls or imports the named symbol. If the symbol is unused while a parallel implementation was added, return the WU for correction.
 
 Do not remove a WU worktree until independent review and QA both pass. QA or review fixes must return through the same evidence gates.
+
+After every WU is merged, run every `commands.full_suite` entry from `docs/yukichi/config.json` in its listed order against the integrated task branch. Record each exact command, the commit tested, its observed exit code, and the time it was run. Acceptance may say `passed` only when every observed exit code is zero. Missing, skipped, stale-after-fix, or failed full-suite evidence blocks handoff.
+
+An integration fix invalidates earlier full-suite evidence. It re-enters implementation, independent review, and QA before the complete ordered full suite runs again on the resulting integrated task branch.
 
 ### QA integrity
 
