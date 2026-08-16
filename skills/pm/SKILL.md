@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 922b20120b8a -->
+<!-- Yukichi build: 388860589265 -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `922b20120b8a`
+Active build fingerprint: `388860589265`
 
 # PM / TPM role
 
@@ -220,7 +220,7 @@ For a completed WU:
 
 1. Verify tagged commits and rerun the WU tests inside the worktree.
 2. On the task branch, stage the merge with `git merge --no-ff --no-commit wu-<N>`.
-3. Invoke `/code-review high` on that staged WU diff, without fix or comment. Treat duplication and unused reuse-ledger entries as blocking.
+3. Invoke `/code-review high` on that staged WU diff, without fix or comment. Apply the shared review classification and reuse-ledger evidence gate.
 4. On a blocker, abort the merge and dispatch a fresh implementation agent into the retained worktree with the complete findings.
 5. On review pass, commit the merge and retain the worktree.
 6. Dispatch the scoped plugin agent `yukichi:qa` at `sonnet` / `high` with the absolute spec and config paths. QA uses Claude Code's `/verify` capability and browser tools where required.

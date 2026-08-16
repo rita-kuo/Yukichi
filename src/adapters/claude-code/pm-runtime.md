@@ -40,7 +40,7 @@ For a completed WU:
 
 1. Verify tagged commits and rerun the WU tests inside the worktree.
 2. On the task branch, stage the merge with `git merge --no-ff --no-commit wu-<N>`.
-3. Invoke `/code-review high` on that staged WU diff, without fix or comment. Treat duplication and unused reuse-ledger entries as blocking.
+3. Invoke `/code-review high` on that staged WU diff, without fix or comment. Apply the shared review classification and reuse-ledger evidence gate.
 4. On a blocker, abort the merge and dispatch a fresh implementation agent into the retained worktree with the complete findings.
 5. On review pass, commit the merge and retain the worktree.
 6. Dispatch the scoped plugin agent `yukichi:qa` at `sonnet` / `high` with the absolute spec and config paths. QA uses Claude Code's `/verify` capability and browser tools where required.
