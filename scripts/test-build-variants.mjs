@@ -55,4 +55,38 @@ await withFixture(async (root) => {
   assert.ok(stale.mismatches.includes(path.relative(root, output)), "--check must report changed generated content");
 });
 
+await withFixture(async (root) => {
+  const { targets } = await renderVariants({ repoRoot: root });
+  const target = targets[0];
+  const retired = path.join(target.output, "skills", "example.md");
+  const unrelated = path.join(target.output, "notes.txt");
+
+  await unlink(path.join(target.templates, "skills", "example.md.tmpl"));
+  await writeFile(unrelated, "preserve me\n", "utf8");
+  const stale = await renderVariants({ repoRoot: root, checkOnly: true });
+  assert.ok(stale.mismatches.includes(path.relative(root, retired)), "--check must report a retired generated output");
+
+  await renderVariants({ repoRoot: root });
+  await assert.rejects(readFile(retired, "utf8"), { code: "ENOENT" });
+  assert.equal(await readFile(unrelated, "utf8"), "preserve me\n", "build must preserve unrelated neighboring files");
+});
+
+await withFixture(async (root) => {
+  await renderVariants({ repoRoot: root });
+  const outside = path.resolve(root, "..", `${path.basename(root)}-escape.txt`);
+  try {
+    await writeFile(outside, "do not delete\n", "utf8");
+    await writeFile(
+      path.join(root, ".yukichi-generated.json"),
+      `${JSON.stringify({ version: 1, target: "claude-code", generated: ["../../escape.txt"] }, null, 2)}\n`,
+      "utf8",
+    );
+
+    await assert.rejects(renderVariants({ repoRoot: root }), /Invalid generated inventory path/);
+    assert.equal(await readFile(outside, "utf8"), "do not delete\n", "escaping inventory entries must not delete files outside the target");
+  } finally {
+    await rm(outside, { force: true });
+  }
+});
+
 process.stdout.write("Build-variant tests passed.\n");
