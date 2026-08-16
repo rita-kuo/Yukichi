@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 076ebf01f7b4 -->
+<!-- Yukichi build: 7132b1ef6636 -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `076ebf01f7b4`
+Active build fingerprint: `7132b1ef6636`
 
 # PM / TPM role
 
@@ -184,7 +184,7 @@ Present the completed spec and wait for explicit approval before implementation.
 
 This skill explicitly authorizes delegation for Yukichi WUs, discovery, review, and QA. Use the current Codex subagent controls to spawn, wait for, steer, follow up with, or stop agents. Keep the main task focused on requirements, decisions, merge state, and final evidence.
 
-For reuse discovery, dispatch a read-only explorer with the WU goal and require `file:line` evidence. For implementation and QA, explicitly tell each subagent to load the corresponding Yukichi role skill; do not rely on implicit role selection.
+For reuse discovery, dispatch a read-only explorer with the WU goal and require `file:line` evidence. For implementation and QA, explicitly tell each subagent to load the corresponding namespaced Yukichi role skill: `$yukichi:dev-frontend`, `$yukichi:dev-backend`, or `$yukichi:qa`; do not rely on implicit role selection.
 
 ### Branches and worktrees
 
@@ -198,9 +198,9 @@ Codex subagents share the filesystem visible to the parent. Pass the absolute wo
 
 Dispatch:
 
-- frontend WU → a worker explicitly using the Yukichi `dev-frontend` role skill;
-- backend WU → a worker explicitly using the Yukichi `dev-backend` role skill;
-- full-stack WU → backend then frontend, sequentially in the same worktree.
+- frontend WU → a worker explicitly using `$yukichi:dev-frontend`;
+- backend WU → a worker explicitly using `$yukichi:dev-backend`;
+- full-stack WU → `$yukichi:dev-backend`, then `$yukichi:dev-frontend`, sequentially in the same worktree.
 
 Use the smallest useful context fork. Every task prompt must name the WU, absolute spec and config paths, worktree path, implementation plan, reuse obligation, TDD/commit requirement, `[STUCK]` behavior, and done condition.
 
@@ -218,7 +218,7 @@ For a completed WU:
 4. Run the mechanical reuse-ledger check. Treat duplication and unused required symbols as blocking.
 5. On a blocker, abort the merge and dispatch a fresh implementation worker into the retained worktree with the complete findings.
 6. On review pass, commit the merge and retain the worktree.
-7. Dispatch a fresh subagent explicitly using the Yukichi `qa` role skill. It must operate the running application with the available browser or computer-use capability and gather evidence.
+7. Dispatch a fresh subagent explicitly using `$yukichi:qa`. It must operate the running application with the available browser or computer-use capability and gather evidence.
 8. Treat every `❌` and every AC-related `⚠` as blocking. Send the evidence through another implementation, review, and QA loop.
 9. Only after review and QA pass, remove the worktree and delete `wu-<N>`.
 

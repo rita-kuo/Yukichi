@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: 076ebf01f7b4 -->
+<!-- Yukichi build: 7132b1ef6636 -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `076ebf01f7b4`
+Active build fingerprint: `7132b1ef6636`
 
 # PM / TPM role
 
