@@ -10,10 +10,14 @@ function normalize(text) {
 }
 
 const read = async (relative) => normalize(await fs.readFile(path.join(repoRoot, relative), "utf8"));
+const readJson = async (relative) => JSON.parse(await read(relative));
 
 const generated = {
   claudePm: await read("skills/pm/SKILL.md"),
   claudeFrontend: await read("agents/dev-frontend.md"),
+  claudeBackend: await read("agents/dev-backend.md"),
+  claudeQa: await read("agents/qa.md"),
+  claudeStartTask: await read("commands/start-task.md"),
   codexPm: await read("dist/codex/yukichi/skills/pm/SKILL.md"),
   codexFrontend: await read("dist/codex/yukichi/skills/dev-frontend/SKILL.md"),
   codexBackend: await read("dist/codex/yukichi/skills/dev-backend/SKILL.md"),
@@ -31,9 +35,18 @@ const fingerprints = Object.values(generated).map((content) => content.match(fin
 assert.ok(fingerprints.every(Boolean), "every generated prompt must contain a build fingerprint");
 assert.equal(new Set(fingerprints).size, 1, "generated prompts must share one build fingerprint");
 
-const sharedFrontend = (await read("src/shared/roles/dev-frontend.md")).trim();
-assert.ok(generated.claudeFrontend.includes(sharedFrontend), "Claude frontend output must embed shared role text");
-assert.ok(generated.codexFrontend.includes(sharedFrontend), "Codex frontend output must embed shared role text");
+for (const [outputName, sharedPath] of [
+  ["claudeFrontend", "src/shared/roles/dev-frontend.md"],
+  ["claudeBackend", "src/shared/roles/dev-backend.md"],
+  ["claudeQa", "src/shared/roles/qa.md"],
+  ["codexFrontend", "src/shared/roles/dev-frontend.md"],
+  ["codexBackend", "src/shared/roles/dev-backend.md"],
+  ["codexQa", "src/shared/roles/qa.md"],
+]) {
+  const sharedText = (await read(sharedPath)).trim();
+  assert.ok(generated[outputName].includes(sharedText), `${outputName} must embed ${sharedPath}`);
+  assert.ok(generated[outputName].includes("## `[STUCK]` output"), `${outputName} must embed the shared STUCK protocol`);
+}
 
 for (const sharedPath of [
   "src/shared/pm/role.md",
@@ -46,25 +59,61 @@ for (const sharedPath of [
   assert.ok(generated.codexPm.includes(sharedText), `Codex PM must embed ${sharedPath}`);
 }
 
-for (const [sharedPath, outputName] of [
-  ["src/shared/roles/dev-backend.md", "codexBackend"],
-  ["src/shared/roles/qa.md", "codexQa"],
-]) {
-  const sharedText = (await read(sharedPath)).trim();
-  assert.ok(generated[outputName].includes(sharedText), `${outputName} must embed ${sharedPath}`);
-}
+assert.ok(generated.claudeStartTask.includes("Invoke the Yukichi `pm` skill."), "Claude start-task must invoke PM");
+assert.ok(generated.claudeStartTask.includes("$ARGUMENTS"), "Claude start-task must pass its task seed");
 
 assert.ok(generated.claudePm.includes("Claude Code orchestration"), "Claude PM adapter is missing");
 assert.ok(!generated.claudePm.includes("Codex orchestration"), "Claude PM leaked Codex adapter text");
 assert.ok(generated.codexPm.includes("Codex orchestration"), "Codex PM adapter is missing");
 assert.ok(!generated.codexPm.includes("Claude Code orchestration"), "Codex PM leaked Claude adapter text");
-assert.ok(
-  generated.codexPm.includes("Reload after editing Yukichi during an in-flight task"),
-  "Codex same-task reload protocol is missing",
-);
+assert.ok(generated.claudeQa.includes("Claude Code verification binding"), "Claude QA adapter is missing");
+assert.ok(!generated.claudeQa.includes("Codex verification binding"), "Claude QA leaked Codex adapter text");
+assert.ok(generated.codexQa.includes("Codex verification binding"), "Codex QA adapter is missing");
+assert.ok(!generated.codexQa.includes("Claude Code verification binding"), "Codex QA leaked Claude adapter text");
+assert.ok(generated.codexPm.includes("Reload after editing Yukichi during an in-flight task"), "Codex same-task reload protocol is missing");
 
-const codexManifest = JSON.parse(await read("dist/codex/yukichi/.codex-plugin/plugin.json"));
-assert.equal(codexManifest.name, "yukichi");
+const packageJson = await readJson("package.json");
+const claudeManifest = await readJson(".claude-plugin/plugin.json");
+const codexManifest = await readJson("dist/codex/yukichi/.codex-plugin/plugin.json");
+for (const [name, manifest] of [["Claude", claudeManifest], ["Codex", codexManifest]]) {
+  assert.equal(manifest.name, "yukichi", `${name} manifest name must identify Yukichi`);
+  assert.equal(manifest.version, packageJson.version, `${name} manifest version must match package identity`);
+}
 assert.equal(codexManifest.skills, "./skills/");
+
+for (const [target, expected] of [
+  [".yukichi-generated.json", ["skills/pm/SKILL.md", "agents/dev-frontend.md", "agents/dev-backend.md", "agents/qa.md", "commands/start-task.md"]],
+  ["dist/codex/yukichi/.yukichi-generated.json", ["skills/pm/SKILL.md", "skills/dev-frontend/SKILL.md", "skills/dev-backend/SKILL.md", "skills/qa/SKILL.md"]],
+]) {
+  const inventory = await readJson(target);
+  assert.equal(inventory.version, 1, `${target} must use inventory schema version 1`);
+  assert.ok(Array.isArray(inventory.generated), `${target} must list generated paths`);
+  for (const output of expected) assert.ok(inventory.generated.includes(output), `${target} must own ${output}`);
+}
+
+for (const [metadataPath, skill] of [
+  ["dist/codex/yukichi/skills/pm/agents/openai.yaml", "pm"],
+  ["dist/codex/yukichi/skills/dev-frontend/agents/openai.yaml", "dev-frontend"],
+  ["dist/codex/yukichi/skills/dev-backend/agents/openai.yaml", "dev-backend"],
+  ["dist/codex/yukichi/skills/qa/agents/openai.yaml", "qa"],
+]) {
+  const metadata = await read(metadataPath);
+  assert.ok(metadata.includes("display_name: \"Yukichi"), `${metadataPath} must identify the Yukichi skill`);
+  assert.ok(metadata.includes(`$yukichi:${skill}`), `${metadataPath} must use the Codex namespaced skill name`);
+}
+
+for (const invariant of [
+  "Reuse ledger",
+  "one producer-external review",
+  "Generation 3",
+  "A fourth generation is forbidden",
+  "one initial local attempt plus at most two retries",
+  "full suite",
+  "No WU passes with zero QA",
+  "deployment",
+]) {
+  assert.ok(generated.claudePm.includes(invariant), `Claude PM is missing shared invariant: ${invariant}`);
+  assert.ok(generated.codexPm.includes(invariant), `Codex PM is missing shared invariant: ${invariant}`);
+}
 
 process.stdout.write(`Architecture tests passed (${fingerprints[0]}).\n`);

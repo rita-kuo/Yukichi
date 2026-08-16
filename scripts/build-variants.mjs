@@ -152,7 +152,7 @@ async function readInventory(target, targetRootReal) {
   }
 
   const generated = parsed.generated.map(ownedPath);
-  if (new Set(generated).size !== generated.length || generated.join("\n") !== [...generated].sort().join("\n")) {
+  if (new Set(generated).size !== generated.length) {
     throw new Error(`Invalid generated inventory for ${target.name}`);
   }
   return generated;
@@ -177,10 +177,13 @@ async function deleteRetiredFile(target, targetRootReal, relative) {
 }
 
 export async function renderTarget(target, sourceRoot, fingerprint, checkOnly) {
-  const templates = await walkFiles(target.templates);
-  const generated = templates
-    .map((template) => outputName(path.relative(target.templates, template)).split(path.sep).join("/"))
-    .sort();
+  const outputs = (await walkFiles(target.templates))
+    .map((template) => ({
+      template,
+      relative: outputName(path.relative(target.templates, template)).split(path.sep).join("/"),
+    }))
+    .sort((left, right) => (left.relative < right.relative ? -1 : left.relative > right.relative ? 1 : 0));
+  const generated = outputs.map(({ relative }) => relative);
 
   if (generated.includes(inventoryName)) {
     throw new Error(`${target.name} template conflicts with generated inventory name`);
@@ -206,8 +209,7 @@ export async function renderTarget(target, sourceRoot, fingerprint, checkOnly) {
     const currentInventory = inventory.exists ? normalize(await fs.readFile(inventory.output, "utf8")) : null;
     if (currentInventory !== expectedInventory) mismatches.push(path.relative(target.repoRoot, inventory.output));
 
-    for (const [index, template] of templates.entries()) {
-      const relative = generated[index];
+    for (const { template, relative } of outputs) {
       const output = await existingOwnedPath(target, targetRootReal, relative);
       const current = output.exists ? normalize(await fs.readFile(output.output, "utf8")) : null;
       const rendered = await renderText(await fs.readFile(template, "utf8"), sourceRoot, fingerprint, [template]);
@@ -223,9 +225,9 @@ export async function renderTarget(target, sourceRoot, fingerprint, checkOnly) {
   for (const relative of retired) await existingOwnedPath(target, targetRootReal, relative);
   for (const relative of retired) await deleteRetiredFile(target, targetRootReal, relative);
 
-  for (const [index, template] of templates.entries()) {
+  for (const { template, relative } of outputs) {
     const rendered = await renderText(await fs.readFile(template, "utf8"), sourceRoot, fingerprint, [template]);
-    await writeOwnedFile(target, targetRootReal, generated[index], rendered);
+    await writeOwnedFile(target, targetRootReal, relative, rendered);
   }
   await writeOwnedFile(target, targetRootReal, inventoryName, expectedInventory);
   return [];

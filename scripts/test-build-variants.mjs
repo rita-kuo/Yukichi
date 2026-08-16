@@ -42,6 +42,20 @@ await withFixture(async (root) => {
 });
 
 await withFixture(async (root) => {
+  for (const platform of ["claude-code", "codex"]) {
+    const templateRoot = path.join(root, "src", "targets", platform, "plugin", "skills", "paired");
+    await writeFixture(templateRoot, "SKILL.md.tmpl", "role prompt\n");
+    await writeFixture(templateRoot, "agents/openai.yaml", "namespaced metadata\n");
+  }
+
+  const { targets } = await renderVariants({ repoRoot: root });
+  for (const target of targets) {
+    assert.equal(await readFile(path.join(target.output, "skills", "paired", "SKILL.md"), "utf8"), "role prompt\n");
+    assert.equal(await readFile(path.join(target.output, "skills", "paired", "agents", "openai.yaml"), "utf8"), "namespaced metadata\n");
+  }
+});
+
+await withFixture(async (root) => {
   const { targets } = await renderVariants({ repoRoot: root });
   const output = path.join(targets[0].output, "skills", "example.md");
 
