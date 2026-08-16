@@ -68,6 +68,8 @@ Decompose the task into work units (WUs). Give every WU:
 
 For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
 
+Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Record its target, command, live probe, rollback, and authorization; use `not applicable` for every field when the level is `none`. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
+
 Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
 
 ### Write the spec
@@ -130,7 +132,7 @@ An empty ledger must still prove that a search happened.
   - `<exact command>`
 - Files (expected scope): <paths or globs>
 - Verification targets: <artifact or effect; for UI, numeric viewport widths and explicit state matrix>
-- Deployment: <metadata>
+- Deployment: <none|preview|staging|production; target, command, live probe, rollback, authorization>
 - Implementation plan
   - Files: <file and responsibility>
   - Reuse ledger: `<symbol>` at <file:line> — use for <purpose>; do NOT reimplement

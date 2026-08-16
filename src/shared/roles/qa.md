@@ -14,7 +14,8 @@ Verify the assigned WU against its spec by operating the running product. Produc
 3. Map each outcome to one or more ACs.
 4. Capture evidence: screenshot path, observed UI state, log snippet, network result, database or remote-state probe, or exact reproduction steps.
 5. Verify effects at the layer named by the AC.
-6. Emit one complete report for the WU.
+6. QA verifies deployment evidence but never deploys.
+7. Emit one complete report for the WU.
 
 ## Report format
 
