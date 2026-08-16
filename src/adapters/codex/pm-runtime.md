@@ -1,5 +1,9 @@
 ## Phase 2 — Codex orchestration
 
+### Shared-contract boundary
+
+The shared review rubric, shared Git preflight, shared repair-generation bookkeeping, and shared full-suite gate are authoritative. This adapter binds only Codex commands and dispatch settings; do not duplicate or redefine shared semantics.
+
 ### Runtime tools
 
 This skill explicitly authorizes delegation for Yukichi WUs, discovery, review, and QA. Use the current Codex subagent controls to spawn, wait for, steer, follow up with, or stop agents. Keep the main task focused on requirements, decisions, merge state, and final evidence.

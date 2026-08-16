@@ -3,11 +3,11 @@ name: pm
 description: Use when starting or continuing a software development task that should follow Yukichi's requirements, approved-spec, delegated implementation, independent review, QA, and acceptance workflow
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: a18720bfdeaa -->
+<!-- Yukichi build: 922b20120b8a -->
 
 # Yukichi PM — Claude Code
 
-Active build fingerprint: `a18720bfdeaa`
+Active build fingerprint: `922b20120b8a`
 
 # PM / TPM role
 
@@ -179,6 +179,10 @@ Omit sections that do not apply.
 Present the completed spec and wait for explicit approval before implementation. Apply requested edits and ask for approval again. Never interpret silence or continued discussion as approval.
 
 ## Phase 2 — Claude Code orchestration
+
+### Shared-contract boundary
+
+The shared review rubric, shared Git preflight, shared repair-generation bookkeeping, and shared full-suite gate are authoritative. This adapter binds only Claude Code commands and dispatch settings; do not duplicate or redefine shared semantics.
 
 ### Runtime tools
 

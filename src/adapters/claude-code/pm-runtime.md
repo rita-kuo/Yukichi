@@ -1,5 +1,9 @@
 ## Phase 2 — Claude Code orchestration
 
+### Shared-contract boundary
+
+The shared review rubric, shared Git preflight, shared repair-generation bookkeeping, and shared full-suite gate are authoritative. This adapter binds only Claude Code commands and dispatch settings; do not duplicate or redefine shared semantics.
+
 ### Runtime tools
 
 Use Claude Code's `Agent`, `Monitor`, and `SendMessage` capabilities. Dispatch implementation and QA agents in the background at `sonnet` / `high`. Prefer a fresh agent for review or QA fix loops so the prompt can carry the complete failure trail; resume an existing agent only when its accumulated context is materially more valuable.

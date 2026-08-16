@@ -3,11 +3,11 @@ name: pm
 description: Run Yukichi's complete spec-driven development workflow. Use when the user starts or continues a software task that needs requirements clarification, an approved spec, delegated implementation, independent review, evidence-based QA, and acceptance.
 ---
 <!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
-<!-- Yukichi build: a18720bfdeaa -->
+<!-- Yukichi build: 922b20120b8a -->
 
 # Yukichi PM — Codex
 
-Active build fingerprint: `a18720bfdeaa`
+Active build fingerprint: `922b20120b8a`
 
 # PM / TPM role
 
@@ -179,6 +179,10 @@ Omit sections that do not apply.
 Present the completed spec and wait for explicit approval before implementation. Apply requested edits and ask for approval again. Never interpret silence or continued discussion as approval.
 
 ## Phase 2 — Codex orchestration
+
+### Shared-contract boundary
+
+The shared review rubric, shared Git preflight, shared repair-generation bookkeeping, and shared full-suite gate are authoritative. This adapter binds only Codex commands and dispatch settings; do not duplicate or redefine shared semantics.
 
 ### Runtime tools
 
