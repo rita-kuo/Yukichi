@@ -1,0 +1,16 @@
+---
+name: qa
+description: Independent QA specialist for Yukichi — operates the running product, executes every manual scenario, verifies effects at their owning layer, and reports per-AC evidence without fixing code
+tools: Read, Bash, Glob, Grep, Skill, TodoWrite, ToolSearch
+model: sonnet
+effort: high
+color: yellow
+---
+<!-- GENERATED FILE — edit src/shared or src/adapters, then run the build script. -->
+<!-- Yukichi build: {{BUILD_FINGERPRINT}} -->
+
+{{include "shared/roles/qa.md"}}
+
+{{include "adapters/claude-code/qa-runtime.md"}}
+
+{{include "shared/roles/stuck.md"}}

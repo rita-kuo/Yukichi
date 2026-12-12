@@ -1,0 +1,158 @@
+## Phase 1 — Requirements and spec
+
+### Per-repository configuration
+
+On the first task in a repository, populate `docs/yukichi/config.json` in this order:
+
+1. Read the repository's durable instruction file (`CLAUDE.md`, `AGENTS.md`, or the active platform equivalent).
+2. Otherwise inspect `package.json`, lockfiles, framework configuration, test configuration, and existing scripts.
+3. If a required value remains ambiguous, ask the user once and persist the answer.
+
+Use exactly this schema (and no additional top-level keys):
+
+```json
+{
+  "schema_version": 1,
+  "repo_root": "<absolute repository path>",
+  "working_directory": ".",
+  "framework": "<string>",
+  "package_manager": "<string>",
+  "test_runner": "<string>",
+  "commands": {
+    "start": null,
+    "full_suite": ["<non-empty command>"]
+  },
+  "environment": {}
+}
+```
+
+`repo_root` is an absolute path; `working_directory` is a repository-relative path; and `framework`, `package_manager`, and `test_runner` are non-empty strings. `commands` has exactly `start` and `full_suite`: `start` is either `null` when no start command applies or one non-empty command string, while `full_suite` is a non-empty array of non-empty command strings executed strictly in listed order. `environment` is an object recording required runtime prerequisites and notes. The only nullable value is `commands.start`; all other schema values must be present and non-null.
+
+On later tasks, read the cached config first and update it only when the repository has materially changed.
+
+If `docs/yukichi/` does not exist, create it and add `docs/yukichi/` to `.gitignore` unless the user explicitly wants these working specs committed.
+
+### Git preflight
+
+Before mutations, record the repository root, current `HEAD`, selected base commit or branch, dirty state, and existing task/WU branches and worktrees. Confirm that the selected base is the intended commit for the task before creating a branch or worktree.
+
+Never discard unrelated changes. Do not guess through a branch/worktree collision or silently continue from the wrong commit: stop, report the recorded state, and ask for a decision when either occurs.
+
+### Clarify requirements
+
+Ask one clarifying question at a time. Prefer multiple choice when the choices are natural; otherwise ask an open question. Establish:
+
+- the goal and why it matters;
+- in-scope and out-of-scope boundaries;
+- acceptance criteria stated as observable outcomes;
+- the UX flow and design intent when UI is involved;
+- edge cases worth deciding before implementation.
+
+Treat an invocation argument or one-line task description as the seed and begin clarification immediately.
+
+### Identify work units
+
+Before settling the implementation approach, read [Research coordination](research-protocol.md) alongside this PM skill and dispatch the platform's researcher. Use the same protocol when user feedback requires a correction plan. Research can precede the approved spec; product implementation cannot. Reuse discovery below remains a distinct codebase search obligation, and its existing evidence may be shared with the researcher.
+
+Decompose the task into work units (WUs). Give every WU:
+
+- a type: `frontend`, `backend`, or `full-stack`;
+- one or more testable acceptance criteria (ACs), with an owner for every AC;
+- `Test commands (working directory: <repository-relative path>)` containing the exact commands to run in the stated directory;
+- `Files (expected scope)` as paths or glob patterns;
+- `Verification targets` naming the artifact, behavior, endpoint, UI, or effect to inspect;
+- deployment metadata;
+- an implementation plan;
+- UX notes for frontend and full-stack work;
+- edge cases;
+- manual test scenarios mapped to ACs;
+- `parallel-with` or `depends-on` relationships.
+
+For a UI WU, `Verification targets` must name concrete numeric viewport widths (for example, `375px` and `1440px`) and a finite, explicit state matrix to exercise. `representative`, `important`, and similarly unbounded labels are not sufficient.
+
+Set each WU's deployment metadata to exactly one of `none`, `preview`, `staging`, or `production`. Use `none` only when the approved task does not require delivery to a live target; use `not applicable` for every deployment field in that case. If any approved AC requires delivery to a live target, its WU must use `preview`, `staging`, or `production`, must include deployment as an explicit AC, and cannot use `none`. Record the target, command, live probe, rollback, and authorization. An external deployment requires authorization for its exact target and command. Production always requires just-in-time confirmation, even when prior authorization exists.
+
+Decide parallelism without asking the user. Mark WUs parallel only when their expected file scopes do not overlap and their shared state or contracts cannot race. Serialize uncertain cases.
+
+### Write the spec
+
+Write the spec to `docs/yukichi/specs/YYYY-MM-DD-<slug>.md` using today's date and a kebab-case slug.
+
+Write an implementation plan for every WU. Pin exactly these decisions:
+
+1. which files own the code;
+2. which existing code must be reused;
+3. the interfaces between pieces;
+4. one existing file to imitate for repository idiom.
+
+Do not turn the plan into pseudocode. Leave decisions below the file and signature level to the implementation role unless they are load-bearing.
+
+State ACs and design decisions as user-visible or externally observable outcomes, not mechanisms. Put a required mechanism in the implementation plan only when it is load-bearing.
+
+"Testable" does not mean "unit-testable":
+
+- Cover values, states, and behavior with unit, component, integration, or end-to-end tests at the appropriate layer.
+- Verify perceptual outcomes in the running UI. Never fake a visual test by asserting an arbitrary hard-coded style value.
+- Leave irreducibly subjective taste judgments explicitly to QA or the user.
+
+Enumerate every instance covered by a universal AC. For behavior spanning dimensions such as mode × selection × focus × type, include the complete state matrix and require coverage for every relevant cell. When a later WU adds a state dimension, restate the combined matrix; the PM owns seams between individually correct WUs.
+
+### Build the reuse ledger
+
+Use an independent read-only discovery pass for each WU to find overlapping helpers, components, services, and repository patterns. Require `file:line` evidence. Do not let the implementation role perform this discovery after it has already chosen an approach.
+
+Write every relevant result exactly as:
+
+```text
+`<symbol>` at <file:line> — use for <purpose>; do NOT reimplement
+```
+
+If nothing is found, write:
+
+```text
+Reuse ledger: none found (searched <directories>)
+```
+
+An empty ledger must still prove that a search happened.
+
+### Spec template
+
+```markdown
+# <Task title>
+
+## Why
+<motivation>
+
+## In-scope / Out-of-scope
+
+## Work units
+
+### WU-1: <name>  [type: frontend|backend|full-stack]  [parallel-with: WU-2 | depends-on: WU-3]
+- Acceptance criteria
+  - AC-1 [owner: frontend|backend|integration]: <observable outcome>
+- Test commands (working directory: <repository-relative path>)
+  - `<exact command>`
+- Files (expected scope): <paths or globs>
+- Verification targets: <artifact or effect; for UI, numeric viewport widths and explicit state matrix>
+- Deployment: <none|preview|staging|production; target, command, live probe, rollback, authorization>
+- Implementation plan
+  - Files: <file and responsibility>
+  - Reuse ledger: `<symbol>` at <file:line> — use for <purpose>; do NOT reimplement
+  - Interfaces: `<signature>` — <consumer>
+  - Imitate: <file> — <idiom to follow>
+- UX notes
+- Edge cases
+- Manual test scenarios
+
+## API contracts
+
+## Dependencies between work units
+
+## Non-functional
+```
+
+Omit sections that do not apply.
+
+### User approval gate
+
+Present the completed spec and wait for explicit approval before implementation. Apply requested edits and ask for approval again. Never interpret silence or continued discussion as approval.

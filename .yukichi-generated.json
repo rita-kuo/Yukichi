@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "target": "claude-code",
+  "generated": [
+    ".claude-plugin/plugin.json",
+    "agents/dev-backend.md",
+    "agents/dev-frontend.md",
+    "agents/qa.md",
+    "agents/researcher.md",
+    "commands/start-task.md",
+    "skills/pm/SKILL.md",
+    "skills/pm/research-protocol.md"
+  ]
+}
