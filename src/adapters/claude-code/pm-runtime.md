@@ -12,6 +12,8 @@ Use an independent read-only `scout` agent for reuse discovery when available, p
 
 ### Branches and worktrees
 
+For research, dispatch the scoped plugin agent `yukichi:researcher` at `sonnet` / `high` with the question, absolute index/report paths, source guidance and effort checkpoint. Research can run before spec approval and is distinct from the reuse scout. Confirm role and web/tool availability before dispatch; report missing capability and any explicit fallback rather than claiming unperformed research. Research-only assignments do not require a WU branch or an already approved spec.
+
 After spec approval, create `feat/<slug>` from the repository's default branch. Create each WU branch and worktree yourself so the absolute path is known:
 
 ```text

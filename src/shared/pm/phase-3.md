@@ -25,3 +25,4 @@ When every WU passes independent review and QA, send the acceptance handoff in T
 
 Wait for the user's verdict. Treat each reported issue as a new fix WU and re-enter implementation, review, and QA.
 
+Before settling that fix WU's correction plan, use [Research coordination](research-protocol.md) to delegate investigation of the feedback and relevant public solutions, accept the evidence, and update the plan. Do not skip the research/decision step or restart questions already resolved in the task's research index.

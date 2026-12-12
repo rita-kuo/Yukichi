@@ -109,6 +109,8 @@ const generated = {
   codexFrontend: await read("dist/codex/yukichi/skills/dev-frontend/SKILL.md"),
   codexBackend: await read("dist/codex/yukichi/skills/dev-backend/SKILL.md"),
   codexQa: await read("dist/codex/yukichi/skills/qa/SKILL.md"),
+  claudeResearcher: await read("agents/researcher.md"),
+  codexResearcher: await read("dist/codex/yukichi/skills/researcher/SKILL.md"),
 };
 
 for (const [name, content] of Object.entries(generated)) {
@@ -159,6 +161,17 @@ assert.ok(generated.codexQa.includes(canonical.codexQa.trim()), "Codex QA must e
 assert.ok(!generated.codexQa.includes("Claude Code verification binding"), "Codex QA leaked Claude adapter text");
 
 const packageJson = await readJson("package.json");
+// Verify the new role and its progressively loaded protocol survive both builds.
+for (const prompt of [generated.claudeResearcher, generated.codexResearcher]) {
+  assert.ok(prompt.includes((await read("src/shared/roles/researcher.md")).trim()), "researcher must embed its shared role");
+}
+for (const directory of ["skills/pm", "dist/codex/yukichi/skills/pm"]) {
+  const pm = await read(`${directory}/SKILL.md`);
+  const protocol = await read(`${directory}/research-protocol.md`);
+  assert.ok(pm.includes("[Research coordination](research-protocol.md)"), "PM must link its packaged research protocol");
+  assert.ok(protocol.includes((await read("src/shared/pm/research-protocol.md")).trim()), "research protocol must embed shared contract");
+  assert.equal(protocol.match(fingerprintPattern)?.[1], fingerprints[0], "research protocol fingerprint must match its PM");
+}
 const claudeManifest = await readJson(".claude-plugin/plugin.json");
 const codexManifest = await readJson("dist/codex/yukichi/.codex-plugin/plugin.json");
 assert.equal(
@@ -180,8 +193,10 @@ for (const [target, expected] of [
     "agents/dev-backend.md",
     "agents/dev-frontend.md",
     "agents/qa.md",
+    "agents/researcher.md",
     "commands/start-task.md",
     "skills/pm/SKILL.md",
+    "skills/pm/research-protocol.md",
   ]],
   ["dist/codex/yukichi/.yukichi-generated.json", [
     ".codex-plugin/plugin.json",
@@ -191,8 +206,11 @@ for (const [target, expected] of [
     "skills/dev-frontend/agents/openai.yaml",
     "skills/pm/SKILL.md",
     "skills/pm/agents/openai.yaml",
+    "skills/pm/research-protocol.md",
     "skills/qa/SKILL.md",
     "skills/qa/agents/openai.yaml",
+    "skills/researcher/SKILL.md",
+    "skills/researcher/agents/openai.yaml",
   ]],
 ]) {
   const inventory = await readJson(target);
@@ -358,12 +376,13 @@ assertExactParagraph(section(canonical.frontend, "## Scope and coordination"), i
 assertExactParagraph(section(canonical.backend, "## Scope and coordination"), integrationOwnership, "backend integration ownership");
 
 const codexSkills = [
+  { skill: "researcher", display_name: "Yukichi Researcher", short_description: "Investigate feasibility and recommend evidenced options", default_prompt: "Use $yukichi:researcher to investigate the PM's scoped questions and return sourced recommendations.", allow_implicit_invocation: true },
   { skill: "pm", display_name: "Yukichi PM", short_description: "Spec, orchestrate, verify, and hand off development", default_prompt: "Use $yukichi:pm to start and deliver this development task with Yukichi.", allow_implicit_invocation: true },
   { skill: "dev-frontend", display_name: "Yukichi Frontend", short_description: "Implement polished frontend work units with TDD", default_prompt: "Use $yukichi:dev-frontend to implement the delegated Yukichi frontend WU.", allow_implicit_invocation: false },
   { skill: "dev-backend", display_name: "Yukichi Backend", short_description: "Implement contract-correct backend work units with TDD", default_prompt: "Use $yukichi:dev-backend to implement the delegated Yukichi backend WU.", allow_implicit_invocation: false },
   { skill: "qa", display_name: "Yukichi QA", short_description: "Verify running behavior with per-AC evidence", default_prompt: "Use $yukichi:qa to verify the delegated Yukichi WU against its scenarios.", allow_implicit_invocation: false },
 ];
-const codexGeneratedBySkill = { pm: generated.codexPm, "dev-frontend": generated.codexFrontend, "dev-backend": generated.codexBackend, qa: generated.codexQa };
+const codexGeneratedBySkill = { pm: generated.codexPm, "dev-frontend": generated.codexFrontend, "dev-backend": generated.codexBackend, qa: generated.codexQa, researcher: generated.codexResearcher };
 for (const expected of codexSkills) {
   assert.equal(frontmatter(codexGeneratedBySkill[expected.skill]).name, expected.skill, `${expected.skill} frontmatter must retain its leaf skill name`);
   const sourcePath = `src/targets/codex/plugin/skills/${expected.skill}/agents/openai.yaml`;

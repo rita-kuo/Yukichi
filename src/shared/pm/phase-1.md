@@ -52,6 +52,8 @@ Treat an invocation argument or one-line task description as the seed and begin 
 
 ### Identify work units
 
+Before settling the implementation approach, read [Research coordination](research-protocol.md) alongside this PM skill and dispatch the platform's researcher. Use the same protocol when user feedback requires a correction plan. Research can precede the approved spec; product implementation cannot. Reuse discovery below remains a distinct codebase search obligation, and its existing evidence may be shared with the researcher.
+
 Decompose the task into work units (WUs). Give every WU:
 
 - a type: `frontend`, `backend`, or `full-stack`;

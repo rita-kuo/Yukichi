@@ -9,7 +9,10 @@
     "skills/dev-frontend/agents/openai.yaml",
     "skills/pm/SKILL.md",
     "skills/pm/agents/openai.yaml",
+    "skills/pm/research-protocol.md",
     "skills/qa/SKILL.md",
-    "skills/qa/agents/openai.yaml"
+    "skills/qa/agents/openai.yaml",
+    "skills/researcher/SKILL.md",
+    "skills/researcher/agents/openai.yaml"
   ]
 }

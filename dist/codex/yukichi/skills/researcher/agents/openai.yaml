@@ -1,0 +1,6 @@
+interface:
+  display_name: "Yukichi Researcher"
+  short_description: "Investigate feasibility and recommend evidenced options"
+  default_prompt: "Use $yukichi:researcher to investigate the PM's scoped questions and return sourced recommendations."
+policy:
+  allow_implicit_invocation: true

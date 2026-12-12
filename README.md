@@ -84,9 +84,12 @@ For an existing local Codex marketplace installation, use the built-in `$plugin-
 
 ## Components
 
+The PM delegates new-plan and feedback investigations to `$yukichi:researcher` in Codex or `yukichi:researcher` in Claude Code. Research can iterate before implementation, with scoped rounds, a cumulative effort checkpoint, evidence-based recommendations and PM acceptance. Research notes live under `docs/yukichi/research/<task-slug>/`; PM owns the index and researchers own separate round reports. The PM skill loads `research-protocol.md` when planning. Small experiments require a scoped PM assignment within existing permissions and do not replace implementation review or QA. This is a trial workflow; effectiveness must be assessed on actual tasks.
+
 | Component | Responsibility |
 |---|---|
 | PM / TPM | Requirements, spec, approval, decomposition, orchestration, evidence gates, acceptance |
+| Researcher | Verify assumptions, investigate options and reported problems, recommend based on user needs, preserve evidence, and run only scoped authorized experiments |
 | Frontend | TDD, UI implementation, interaction design, motion, consistency, polish, accessibility, responsive QA |
 | Backend | TDD, contracts, validation, security, server-effect and deployment verification |
 | QA | Operate the running product and report per-AC evidence without fixing code |
