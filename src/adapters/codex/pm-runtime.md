@@ -8,11 +8,11 @@ The shared review rubric, shared Git preflight, shared repair-generation bookkee
 
 This skill explicitly authorizes delegation for Yukichi WUs, discovery, review, and QA. Use the current Codex subagent controls to spawn, wait for, steer, follow up with, or stop agents. Keep the main task focused on requirements, decisions, merge state, and final evidence.
 
-For reuse discovery, dispatch a read-only explorer with the WU goal, require `file:line` evidence, and pin `gpt-5.6-terra` at `medium`. For implementation and QA, explicitly tell each subagent to load the corresponding namespaced Yukichi role skill: `$yukichi:dev-frontend`, `$yukichi:dev-backend`, or `$yukichi:qa`; pin each to `gpt-5.6-terra` at `high` and do not rely on implicit role selection.
+For reuse discovery, dispatch a read-only explorer with the WU goal, require `file:line` evidence, and pin `gpt-6.1-terra` at `medium`. For implementation and QA, explicitly tell each subagent to load the corresponding namespaced Yukichi role skill: `$yukichi:dev-frontend`, `$yukichi:dev-backend`, or `$yukichi:qa`; pin each to `gpt-6.1-terra` at `high` and do not rely on implicit role selection.
 
 ### Branches and worktrees
 
-For research, explicitly dispatch a subagent using `$yukichi:researcher` at `gpt-5.6-terra` / `high` with the question, absolute index/report paths, source guidance and effort checkpoint. Research delegation is authorized by this workflow and can run before spec approval. The researcher is distinct from the reuse explorer. Confirm role and web/tool availability before dispatch; report missing capability and any explicit fallback rather than claiming unperformed research. Research-only assignments do not require a WU branch or an already approved spec.
+For research, explicitly dispatch a subagent using `$yukichi:researcher` at `gpt-6.1-terra` / `high` with the question, absolute index/report paths, source guidance and effort checkpoint. Research delegation is authorized by this workflow and can run before spec approval. The researcher is distinct from the reuse explorer. Confirm role and web/tool availability before dispatch; report missing capability and any explicit fallback rather than claiming unperformed research. Research-only assignments do not require a WU branch or an already approved spec.
 
 After spec approval, create `codex/<slug>` from the repository's default branch unless repository instructions require another prefix. Create each WU branch and worktree yourself:
 
@@ -40,7 +40,7 @@ For a completed WU:
 
 1. Verify tagged commits and rerun the WU tests inside the worktree.
 2. On the task branch, stage the merge with `git merge --no-ff --no-commit wu-<N>`.
-3. Dispatch a fresh producer-external, read-only reviewer against the staged WU diff and spec at `gpt-5.6-terra` / `high`. Require findings ordered by severity with file references. The reviewer must not edit.
+3. Dispatch a fresh producer-external, read-only reviewer against the staged WU diff and spec at `gpt-6.1-terra` / `high`. Require findings ordered by severity with file references. The reviewer must not edit.
 4. Run the shared reuse-ledger evidence gate and apply the shared review classification.
 5. On a blocker, abort the merge and dispatch a fresh implementation worker into the retained worktree with the complete findings.
 6. On review pass, commit the merge and retain the worktree.
@@ -52,7 +52,7 @@ If a merge has a non-trivial conflict, abort it and present options to the user.
 
 ### Codex repair-tier binding
 
-Use the shared repair-generation bookkeeping and failure trail. For Codex execution, generation 1 and generation 2 use `gpt-5.6-terra` / `high`; generation 3 uses `gpt-5.6-sol` / `xhigh`. Pass the selected model and reasoning effort explicitly with each repair dispatch so a worker cannot inherit a lower tier.
+Use the shared repair-generation bookkeeping and failure trail. For Codex execution, generation 1 and generation 2 use `gpt-6.1-terra` / `high`; generation 3 uses `gpt-5.6-sol` / `xhigh`. Pass the selected model and reasoning effort explicitly with each repair dispatch so a worker cannot inherit a lower tier.
 
 ### Codex capability availability
 

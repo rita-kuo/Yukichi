@@ -411,16 +411,16 @@ for (const [content, expectedName] of [
 
 assertExactParagraph(
   section(canonical.codexPm, "### Runtime tools"),
-  "For reuse discovery, dispatch a read-only explorer with the WU goal, require `file:line` evidence, and pin `gpt-5.6-terra` at `medium`. For implementation and QA, explicitly tell each subagent to load the corresponding namespaced Yukichi role skill: `$yukichi:dev-frontend`, `$yukichi:dev-backend`, or `$yukichi:qa`; pin each to `gpt-5.6-terra` at `high` and do not rely on implicit role selection.",
+  "For reuse discovery, dispatch a read-only explorer with the WU goal, require `file:line` evidence, and pin `gpt-6.1-terra` at `medium`. For implementation and QA, explicitly tell each subagent to load the corresponding namespaced Yukichi role skill: `$yukichi:dev-frontend`, `$yukichi:dev-backend`, or `$yukichi:qa`; pin each to `gpt-6.1-terra` at `high` and do not rely on implicit role selection.",
   "Codex discovery/implementation/QA bindings",
 );
 assertExactLines(section(canonical.codexPm, "### Independent review and QA loop"), [
-  "3. Dispatch a fresh producer-external, read-only reviewer against the staged WU diff and spec at `gpt-5.6-terra` / `high`. Require findings ordered by severity with file references. The reviewer must not edit.",
+  "3. Dispatch a fresh producer-external, read-only reviewer against the staged WU diff and spec at `gpt-6.1-terra` / `high`. Require findings ordered by severity with file references. The reviewer must not edit.",
   "7. Dispatch a fresh subagent explicitly using `$yukichi:qa`. It must operate the running application with the available browser or computer-use capability and gather evidence.",
 ], "Codex reviewer and QA bindings");
 assertExactParagraph(
   section(canonical.codexPm, "### Codex repair-tier binding"),
-  "Use the shared repair-generation bookkeeping and failure trail. For Codex execution, generation 1 and generation 2 use `gpt-5.6-terra` / `high`; generation 3 uses `gpt-5.6-sol` / `xhigh`. Pass the selected model and reasoning effort explicitly with each repair dispatch so a worker cannot inherit a lower tier.",
+  "Use the shared repair-generation bookkeeping and failure trail. For Codex execution, generation 1 and generation 2 use `gpt-6.1-terra` / `high`; generation 3 uses `gpt-5.6-sol` / `xhigh`. Pass the selected model and reasoning effort explicitly with each repair dispatch so a worker cannot inherit a lower tier.",
   "Codex repair-generation bindings",
 );
 assertExactParagraph(
