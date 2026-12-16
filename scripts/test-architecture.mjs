@@ -148,6 +148,21 @@ for (const sharedPath of [
   assert.ok(generated.codexPm.includes(sharedText), `Codex PM must embed ${sharedPath}`);
 }
 
+assert.ok((await read("src/shared/pm/phase-3.md")).includes("Wait for the user's verdict unless a direct merge instruction for this task already supplies it. After the checks and acceptance report, proceed under that instruction without a second wait."), "early merge instruction supplies verdict");
+const finalMerge = section(await read("src/shared/pm/phase-3.md"), "### Final task merge");
+assertExactParagraph(finalMerge, "A direct, unambiguous user instruction to merge this task, including one given earlier in the current task, or an affirmative reply to an explicit merge question authorizes the final merge within its stated scope. Never infer consent from the spec, acceptance alone, examples, discussion, or silence. If authorization is absent, ask once. Respect refusal or revocation. Do not ask again when authorization already exists. Authorization never bypasses verification.", "final merge authorization");
+assert.deepEqual(orderedItems(finalMerge), [
+  "Fetch the latest target, normally `origin/main` or the configured alternative. Use the local target when there is no remote. Rebase the task branch onto it while preserving WU merges.",
+  "Resolve clear conflicts preserving both intents. Stop and ask for a decision on ambiguous tradeoffs. Integration fixes re-enter implementation, independent review, and QA.",
+  "Run the complete ordered full suite with fresh evidence on the resulting HEAD.",
+  "Immediately before merging, check the target and tested HEAD. If either changed, repeat the necessary integration and verification steps.",
+  "Follow repository merge or PR rules, merge within the authorized scope, and verify and report the outcome.",
+], "final merge ordered gates");
+assertExactParagraph(finalMerge, "This final task merge is distinct from integrating WUs into the task branch and does not replace any WU integration, review, QA, or acceptance gate. It grants no implicit permission to force push, bypass protections, or deploy.", "final merge boundary");
+for (const [name, prompt] of [["Claude", generated.claudePm], ["Codex", generated.codexPm]]) {
+  assert.equal(section(prompt, "### Final task merge"), finalMerge, `${name} PM must embed the complete final merge policy`);
+}
+
 assert.ok(generated.claudeStartTask.includes("Invoke the Yukichi `pm` skill."), "Claude start-task must invoke PM");
 assert.ok(generated.claudeStartTask.includes("$ARGUMENTS"), "Claude start-task must pass its task seed");
 

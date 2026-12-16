@@ -1,5 +1,5 @@
 <!-- GENERATED FILE — edit src/shared, then run the build script. -->
-<!-- Yukichi build: 58901deeb74e -->
+<!-- Yukichi build: 005f5d5132f6 -->
 
 # Research coordination
 
